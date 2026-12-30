@@ -1,0 +1,4 @@
+#:schema ../../.doctree/schemas/outline.v1.schema.json
+schema_version = "1.0"
+doc = "architecture"
+title = "Git-Backed Requirements & Structured Document Architecture Specification"

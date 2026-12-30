@@ -39,3 +39,52 @@ reject_orphans = true
 reject_cycles = true
 require_verification_for = ["invariant"]
 forbid_links_to_tombstones = true
+
+[documents.architecture]
+path = "spec/architecture"
+prefix = "ARCH"
+profile = "architecture"
+
+[links.relations.derived_by]
+inverse = "derives_from"
+acyclic = true
+propagate_suspect = true
+
+[links.relations.derives_from]
+inverse = "derived_by"
+acyclic = true
+propagate_suspect = true
+
+[links.relations.justified_by]
+inverse = "justifies"
+acyclic = true
+propagate_suspect = true
+
+[links.relations.justifies]
+inverse = "justified_by"
+acyclic = true
+propagate_suspect = true
+
+[links.relations.refined_by]
+inverse = "refines"
+acyclic = true
+propagate_suspect = true
+
+[links.relations.refines]
+inverse = "refined_by"
+acyclic = true
+propagate_suspect = true
+
+[links.relations.verified_by]
+inverse = "verifies"
+acyclic = false
+propagate_suspect = true
+allowed_from = ["invariant", "requirement"]
+allowed_to = ["verification"]
+
+[links.relations.verifies]
+inverse = "verified_by"
+acyclic = false
+propagate_suspect = true
+allowed_from = ["verification"]
+allowed_to = ["invariant", "requirement"]

@@ -26,5 +26,9 @@ relation = "justified_by"
 target = "ARCH-Q4X3ZNWG"
 
 [[links]]
+relation = "justified_by"
+target = "ARCH-VB0AZXG8"
+
+[[links]]
 relation = "verified_by"
 target = "ARCH-1TPND84N"

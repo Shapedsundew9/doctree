@@ -1,0 +1,22 @@
+#:schema ../../../../.doctree/schemas/core-item.v1.schema.json
+schema_version = "1.0"
+id = "ARCH-PSWYVWWD"
+doc = "architecture"
+kind = "constraint"
+status = "proposed"
+title = "Neutral Document Prefixes Over Kind Prefixes"
+statement = "Document prefixes must remain neutral (for example PV- or ARCH-) rather than encoding item kind (INV-, REQ-) so reclassifying an item never makes its permanent identifier misleading or breaks URLs."
+tags = ["constraint", "identity"]
+
+[review]
+normative_hash = "sha256:cb0b244f54a169fcc114e67affb5d04c63f93012311fa4eeb089c65184788a20"
+
+[authorship]
+origin_author = "agent:dogfood-arch-spec"
+source_system = "mcp"
+
+[[provenance]]
+source_type = "legacy_html"
+ref = "docs/git_backed_requirements_structured_document_architecture_specification.html"
+source_hash = "sha256:90ba22cd6ba156db683c945cfaae561a3af60aee50fc55a0ee217730f19385ec"
+excerpt_locator = "§03 Identifier Strategy, Lifecycle & Semantic Hashing / Identifier Grammar & Crockford Base32 Collision Math"

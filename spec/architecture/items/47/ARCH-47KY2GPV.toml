@@ -1,0 +1,26 @@
+#:schema ../../../../.doctree/schemas/core-item.v1.schema.json
+schema_version = "1.0"
+id = "ARCH-47KY2GPV"
+doc = "architecture"
+kind = "constraint"
+status = "proposed"
+title = "Cosmetic Fields Excluded from Normative Hash"
+statement = "Tags, meta.labels, TOML formatting and comments, links, authorship, non-normative rationale, provenance, review.reviewed_hash, and render-time heading numbers must be excluded from the normative hash preimage."
+tags = ["constraint", "hashing"]
+
+[review]
+normative_hash = "sha256:865c8e3db063ac90254b7153a9e0940aa8b691676f8971b1e5c934b71cd0b35f"
+
+[authorship]
+origin_author = "agent:dogfood-arch-spec"
+source_system = "mcp"
+
+[[provenance]]
+source_type = "legacy_html"
+ref = "docs/git_backed_requirements_structured_document_architecture_specification.html"
+source_hash = "sha256:90ba22cd6ba156db683c945cfaae561a3af60aee50fc55a0ee217730f19385ec"
+excerpt_locator = "§03 Identifier Strategy, Lifecycle & Semantic Hashing / Canonical Normative SHA-256 Hashing Pipeline"
+
+[[links]]
+relation = "derives_from"
+target = "ARCH-JF34VZFW"

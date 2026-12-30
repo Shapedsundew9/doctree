@@ -1,0 +1,48 @@
+#:schema ../../../../.doctree/schemas/core-item.v1.schema.json
+schema_version = "1.0"
+id = "ARCH-8M2Y9964"
+doc = "architecture"
+kind = "note"
+status = "proposed"
+title = "Identity vs. Hierarchy Graph (Mermaid)"
+statement = "Mermaid diagram distilled from Figure 2 showing position-free TOML item files decoupled from outline.toml display numbering and linked by typed traceability edges."
+notes = """
+```mermaid
+flowchart LR
+    subgraph TREE["Hierarchy Tree (outline.toml)"]
+        DOC["Project Vision Doc"]
+        S1["Sec 1 The Problem"]
+        S3["Sec 3 Hardware Invariants"]
+        S6["Sec 6 Definition of Done"]
+        DOC --> S1
+        DOC --> S3
+        DOC --> S6
+    end
+    subgraph ITEMS["Position-Free Item Files (items/)"]
+        P["PV-3F9A2K7M.toml (problem)"]
+        I["PV-7K2M9P4X.toml (invariant)"]
+        R["PV-5M8P2R6C.toml (rationale)"]
+        V["PV-9R4T6W1N.toml (verification)"]
+        T["PV-1B5C8D2Q.toml (split tombstone)"]
+    end
+    S1 -.-> P
+    S3 -.-> I
+    S6 -.-> V
+    I -->|"justified_by"| R
+    I -->|"verified_by"| V
+    T -->|"superseded_by"| I
+```"""
+tags = ["diagram", "mermaid"]
+
+[review]
+normative_hash = "sha256:6ba8ed9ab415f94d343d4426a88aa93aa7f1e3e6e0c8c38b007a5769c4c94235"
+
+[authorship]
+origin_author = "agent:dogfood-arch-spec"
+source_system = "mcp"
+
+[[provenance]]
+source_type = "legacy_html"
+ref = "docs/git_backed_requirements_structured_document_architecture_specification.html"
+source_hash = "sha256:90ba22cd6ba156db683c945cfaae561a3af60aee50fc55a0ee217730f19385ec"
+excerpt_locator = "§03 Identifier Strategy, Lifecycle & Semantic Hashing / Diagram 1"

@@ -1,0 +1,26 @@
+#:schema ../../../../.doctree/schemas/core-item.v1.schema.json
+schema_version = "1.0"
+id = "ARCH-4DY8JC7T"
+doc = "architecture"
+kind = "invariant"
+status = "proposed"
+title = "Permanent Tombstone Retention and No ID Reuse"
+statement = "Terminal lifecycle items (split, merged, retired) shall never be deleted from the repository and their identifiers shall never be reused; split items record split_into, merged items record superseded_by, and retired items record retired_reason."
+tags = ["invariant", "lifecycle", "tombstone"]
+
+[review]
+normative_hash = "sha256:e46b3a7d76281b13b24e5ad453ef35ca47a79db1b4e9f01fcab56077719bdf03"
+
+[authorship]
+origin_author = "agent:dogfood-arch-spec"
+source_system = "mcp"
+
+[[provenance]]
+source_type = "legacy_html"
+ref = "docs/git_backed_requirements_structured_document_architecture_specification.html"
+source_hash = "sha256:90ba22cd6ba156db683c945cfaae561a3af60aee50fc55a0ee217730f19385ec"
+excerpt_locator = "§03 Identifier Strategy, Lifecycle & Semantic Hashing / Lifecycle State Machine & Tombstones / Table 1"
+
+[[links]]
+relation = "verified_by"
+target = "ARCH-82WY8K71"

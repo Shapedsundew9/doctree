@@ -16,3 +16,10 @@ kind = "section"
 title = "System Architecture & Component Boundaries"
 number = true
 items = ["ARCH-AGNNPED7", "ARCH-5K4FPTQH", "ARCH-C913AR86", "ARCH-95VTJ4YF", "ARCH-04GS8H56", "ARCH-K68PN10S", "ARCH-GB0GQ55S"]
+
+[[nodes]]
+id = "sec-03-identity-hashing"
+kind = "section"
+title = "Identifier Strategy, Lifecycle & Semantic Hashing"
+number = true
+items = ["ARCH-HSYD1N5J", "ARCH-PSWYVWWD", "ARCH-4DY8JC7T", "ARCH-QRY8N6C4", "ARCH-JF34VZFW", "ARCH-47KY2GPV", "ARCH-82WY8K71", "ARCH-8M2Y9964", "ARCH-1PGEQ6KS"]

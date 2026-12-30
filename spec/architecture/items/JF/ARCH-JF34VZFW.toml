@@ -1,0 +1,26 @@
+#:schema ../../../../.doctree/schemas/core-item.v1.schema.json
+schema_version = "1.0"
+id = "ARCH-JF34VZFW"
+doc = "architecture"
+kind = "requirement"
+status = "proposed"
+title = "Six-Step Canonical Normative SHA-256 Pipeline"
+statement = "The core engine shall compute review.normative_hash by selecting normative fields (kind, title, statement, normative_notes, and schema-marked normative extensions), applying Unicode NFKC, normalizing CRLF/CR to LF and trimming trailing/boundary whitespace, canonically serializing in sorted key order, hashing UTF-8 bytes with SHA-256, and encoding as sha256:<64-lowercase-hex>."
+tags = ["hashing", "requirement"]
+
+[review]
+normative_hash = "sha256:e588747c88e9af86824125c9bce3b3b63b70387e9e3ca4057be948780c6e3b33"
+
+[authorship]
+origin_author = "agent:dogfood-arch-spec"
+source_system = "mcp"
+
+[[provenance]]
+source_type = "legacy_html"
+ref = "docs/git_backed_requirements_structured_document_architecture_specification.html"
+source_hash = "sha256:90ba22cd6ba156db683c945cfaae561a3af60aee50fc55a0ee217730f19385ec"
+excerpt_locator = "§03 Identifier Strategy, Lifecycle & Semantic Hashing / Canonical Normative SHA-256 Hashing Pipeline"
+
+[[links]]
+relation = "verified_by"
+target = "ARCH-82WY8K71"

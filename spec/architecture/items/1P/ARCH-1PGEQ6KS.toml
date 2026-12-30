@@ -1,0 +1,33 @@
+#:schema ../../../../.doctree/schemas/core-item.v1.schema.json
+schema_version = "1.0"
+id = "ARCH-1PGEQ6KS"
+doc = "architecture"
+kind = "note"
+status = "proposed"
+title = "Semantic Hash and Suspect-Link Flow (Mermaid)"
+statement = "Mermaid diagram distilled from Figure 3 illustrating clean state, normative edit, automatic suspect flagging via v_suspect_links, and human-only approval clearance."
+notes = """
+```mermaid
+flowchart LR
+    A["1. Clean State: PV-7K2M9P4X (a1f4...) == link target_hash (a1f4...), suspect = false"]
+    B["2. Upstream Edit (Git): normative wording changes -> new hash (9c2e...), ID unchanged"]
+    C["3. Auto Suspect Flag: 9c2e... != a1f4... surfaced via v_suspect_links & list_suspect_links"]
+    D["4. Human Review Gate: approve-link / ratify advances target_hash = 9c2e..., flag cleared"]
+    A --> B
+    B --> C
+    C --> D
+```"""
+tags = ["diagram", "mermaid"]
+
+[review]
+normative_hash = "sha256:577a2a69d64922eca96eefcfc12b806afa748cd96d017297b036b39868866275"
+
+[authorship]
+origin_author = "agent:dogfood-arch-spec"
+source_system = "mcp"
+
+[[provenance]]
+source_type = "legacy_html"
+ref = "docs/git_backed_requirements_structured_document_architecture_specification.html"
+source_hash = "sha256:90ba22cd6ba156db683c945cfaae561a3af60aee50fc55a0ee217730f19385ec"
+excerpt_locator = "§03 Identifier Strategy, Lifecycle & Semantic Hashing / Canonical Normative SHA-256 Hashing Pipeline / Diagram 1"

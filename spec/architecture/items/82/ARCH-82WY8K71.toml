@@ -1,0 +1,22 @@
+#:schema ../../../../.doctree/schemas/core-item.v1.schema.json
+schema_version = "1.0"
+id = "ARCH-82WY8K71"
+doc = "architecture"
+kind = "verification"
+status = "proposed"
+title = "Lifecycle Tombstone and Hash Sensitivity Tests"
+statement = "Verify that cosmetic edits (whitespace, comments, tags, outline reordering) keep normative_hash invariant, normative edits flag dependent links in v_suspect_links, and terminal tombstone transitions never delete item files or allow ID reuse."
+tags = ["hashing", "lifecycle", "verification"]
+
+[review]
+normative_hash = "sha256:1eb257f5a3dcef65347b9db30873ce5a8e01721d352ace87199c8fc387fc83eb"
+
+[authorship]
+origin_author = "agent:dogfood-arch-spec"
+source_system = "mcp"
+
+[[provenance]]
+source_type = "legacy_html"
+ref = "docs/git_backed_requirements_structured_document_architecture_specification.html"
+source_hash = "sha256:90ba22cd6ba156db683c945cfaae561a3af60aee50fc55a0ee217730f19385ec"
+excerpt_locator = "§03 Identifier Strategy, Lifecycle & Semantic Hashing / Canonical Normative SHA-256 Hashing Pipeline / Diagram 1"

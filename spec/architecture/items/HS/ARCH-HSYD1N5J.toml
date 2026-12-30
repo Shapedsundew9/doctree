@@ -1,0 +1,22 @@
+#:schema ../../../../.doctree/schemas/core-item.v1.schema.json
+schema_version = "1.0"
+id = "ARCH-HSYD1N5J"
+doc = "architecture"
+kind = "decision"
+status = "proposed"
+title = "8-Character Crockford Base32 Item Identifiers"
+statement = "Identify items using <DOC_PREFIX>-<CROCKFORD_BASE32_ID> matching ^[A-Z][A-Z0-9]{1,5}-[0-9A-HJKMNP-TV-Z]{8}$ (40 bits entropy, ~1.1T namespace, 0.00455% birthday collision probability at 10,000 items, omitting I/L/O/U)."
+tags = ["decision", "identity"]
+
+[review]
+normative_hash = "sha256:20fd24228628372f752b7c616e5392eb9156e5f2177931bf4ea0d4d03b4ad8be"
+
+[authorship]
+origin_author = "agent:dogfood-arch-spec"
+source_system = "mcp"
+
+[[provenance]]
+source_type = "legacy_html"
+ref = "docs/git_backed_requirements_structured_document_architecture_specification.html"
+source_hash = "sha256:90ba22cd6ba156db683c945cfaae561a3af60aee50fc55a0ee217730f19385ec"
+excerpt_locator = "§03 Identifier Strategy, Lifecycle & Semantic Hashing / Identifier Grammar & Crockford Base32 Collision Math / Table 1"

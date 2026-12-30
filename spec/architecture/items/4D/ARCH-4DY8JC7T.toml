@@ -22,5 +22,9 @@ source_hash = "sha256:90ba22cd6ba156db683c945cfaae561a3af60aee50fc55a0ee217730f1
 excerpt_locator = "§03 Identifier Strategy, Lifecycle & Semantic Hashing / Lifecycle State Machine & Tombstones / Table 1"
 
 [[links]]
+relation = "justified_by"
+target = "ARCH-157PTB9Q"
+
+[[links]]
 relation = "verified_by"
 target = "ARCH-82WY8K71"

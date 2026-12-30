@@ -1,0 +1,27 @@
+#:schema ../../../../.doctree/schemas/core-item.v1.schema.json
+schema_version = "1.0"
+id = "ARCH-5K4FPTQH"
+doc = "architecture"
+kind = "invariant"
+status = "proposed"
+title = "No Self-Referential Commit SHA in Item Files"
+statement = "Item TOML files shall never store their own Git commit SHA; commit metadata (last_commit_sha, last_commit_at, first_commit_sha, last_committer) shall be populated externally at index time inside the transient git_provenance table."
+rationale = "Writing a commit SHA into a file immediately alters its bytes and invalidates the SHA (circular hash trap)."
+tags = ["git", "invariant", "provenance"]
+
+[review]
+normative_hash = "sha256:15e0d978930c6fc59d84188df09ceb305cb6399fff20908096f5d9141d761206"
+
+[authorship]
+origin_author = "agent:dogfood-arch-spec"
+source_system = "mcp"
+
+[[provenance]]
+source_type = "legacy_html"
+ref = "docs/git_backed_requirements_structured_document_architecture_specification.html"
+source_hash = "sha256:90ba22cd6ba156db683c945cfaae561a3af60aee50fc55a0ee217730f19385ec"
+excerpt_locator = "§02 System Architecture & Component Boundaries / Layer Breakdown"
+
+[[links]]
+relation = "verified_by"
+target = "ARCH-K68PN10S"

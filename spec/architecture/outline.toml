@@ -9,3 +9,10 @@ kind = "section"
 title = "Executive Strategy & Design Principles"
 number = true
 items = ["ARCH-VQQ7YK6Y", "ARCH-XQDBAQTQ", "ARCH-VB0AZXG8", "ARCH-157PTB9Q", "ARCH-C89JBJTJ", "ARCH-T7B0BC7B", "ARCH-KDCC88VS", "ARCH-NVGTC7ZQ", "ARCH-DDQPRW76"]
+
+[[nodes]]
+id = "sec-02-architecture"
+kind = "section"
+title = "System Architecture & Component Boundaries"
+number = true
+items = ["ARCH-AGNNPED7", "ARCH-5K4FPTQH", "ARCH-C913AR86", "ARCH-95VTJ4YF", "ARCH-04GS8H56", "ARCH-K68PN10S", "ARCH-GB0GQ55S"]

@@ -1,0 +1,59 @@
+#:schema ../../../../.doctree/schemas/core-item.v1.schema.json
+schema_version = "1.0"
+id = "ARCH-GB0GQ55S"
+doc = "architecture"
+kind = "note"
+status = "proposed"
+title = "End-to-End Architecture Diagram (Mermaid)"
+statement = "Mermaid diagram distilled from Figure 1 showing human/agent interaction, R/W-asymmetric MCP boundary, Git system of record, pure-Rust compiler/indexer pipeline, and transient read model."
+notes = """
+```mermaid
+flowchart TD
+    HUMAN["Human Engineer (Editor, CLI, PR Review, ratify)"]
+    AGENT["AI Agents (MCP Clients)"]
+    subgraph MCP["spec-mcp Server Boundary (R/W Asymmetry)"]
+        READ["Read Surface (get_item, search_items, impact, zero writes)"]
+        WRITE["Write Surface (Git worktree only, no DB, no reviewed_hash)"]
+    end
+    subgraph GIT["System of Record (Git Repository)"]
+        FILES["spec.toml, .spec/schemas/, outline.toml, items/**.toml"]
+        GATE["Human Ratification Gate (spec ratify CLI, CI, CODEOWNERS)"]
+    end
+    subgraph PIPE["Pure Rust Compiler and Indexer Pipeline"]
+        VAL["Parse and Validate (serde + JSON Schema)"]
+        FMT["Canonical fmt (BTreeMap, LF only)"]
+        REND["Doc Renderer (generated/*.md and .html)"]
+        IDX["Indexer (rayon + gix/git2 -> git_provenance & suspect views)"]
+    end
+    subgraph DB["Transient Materialized Read Model (.cache/spec.db)"]
+        SQLITE["SQLite (WAL, FTS5, Recursive CTEs, atomic rename swap)"]
+        SCALE["Scale-Out Trait (PostgreSQL 19, pgvector, Neo4j, tks)"]
+    end
+    HUMAN -->|"PR branch / worktree commit"| GIT
+    HUMAN --> GATE
+    AGENT --> READ
+    AGENT --> WRITE
+    WRITE -->|"Isolated agent write (PR gated)"| GIT
+    GATE --> FILES
+    FILES --> VAL
+    VAL --> FMT
+    FMT --> REND
+    FMT --> IDX
+    IDX --> SQLITE
+    SQLITE -.->|"StorageBackend trait"| SCALE
+    SQLITE -->|"read-only"| READ
+```"""
+tags = ["diagram", "mermaid"]
+
+[review]
+normative_hash = "sha256:bc11e524403926ceac443fccfd434c348de9496f2081d645e56e6bb1c47a4849"
+
+[authorship]
+origin_author = "agent:dogfood-arch-spec"
+source_system = "mcp"
+
+[[provenance]]
+source_type = "legacy_html"
+ref = "docs/git_backed_requirements_structured_document_architecture_specification.html"
+source_hash = "sha256:90ba22cd6ba156db683c945cfaae561a3af60aee50fc55a0ee217730f19385ec"
+excerpt_locator = "§02 System Architecture & Component Boundaries / Diagram 1"

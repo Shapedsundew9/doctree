@@ -1,0 +1,26 @@
+#:schema ../../../../.doctree/schemas/core-item.v1.schema.json
+schema_version = "1.0"
+id = "ARCH-AGNNPED7"
+doc = "architecture"
+kind = "invariant"
+status = "proposed"
+title = "Strict Directional Component Boundaries"
+statement = "The canonical Git repository shall hold only human-reviewable TOML files and JSON Schemas; both compiled documentation outputs and query databases shall be reproducible projections of Git state."
+tags = ["architecture", "invariant"]
+
+[review]
+normative_hash = "sha256:e95ea4f495d38f6c2e9309ca2086e5b25f6823394a7d99efdb20a3ac25b0a4e6"
+
+[authorship]
+origin_author = "agent:dogfood-arch-spec"
+source_system = "mcp"
+
+[[provenance]]
+source_type = "legacy_html"
+ref = "docs/git_backed_requirements_structured_document_architecture_specification.html"
+source_hash = "sha256:90ba22cd6ba156db683c945cfaae561a3af60aee50fc55a0ee217730f19385ec"
+excerpt_locator = "§02 System Architecture & Component Boundaries"
+
+[[links]]
+relation = "verified_by"
+target = "ARCH-K68PN10S"

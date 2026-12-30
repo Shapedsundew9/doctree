@@ -1,0 +1,26 @@
+#:schema ../../../../.doctree/schemas/core-item.v1.schema.json
+schema_version = "1.0"
+id = "ARCH-95VTJ4YF"
+doc = "architecture"
+kind = "requirement"
+status = "proposed"
+title = "Strict Core Engine Responsibilities"
+statement = "The core engine shall provide typed serde structs with #[serde(deny_unknown_fields)], canonical BTreeMap + LF formatting, Unicode NFKC normative hashing, link validation, and schema migration."
+tags = ["core", "requirement"]
+
+[review]
+normative_hash = "sha256:418811847aa7b4b16b56deb5fcd41cd1b128f72c4c8ed05b40dbe1d3cb332b36"
+
+[authorship]
+origin_author = "agent:dogfood-arch-spec"
+source_system = "mcp"
+
+[[provenance]]
+source_type = "legacy_html"
+ref = "docs/git_backed_requirements_structured_document_architecture_specification.html"
+source_hash = "sha256:90ba22cd6ba156db683c945cfaae561a3af60aee50fc55a0ee217730f19385ec"
+excerpt_locator = "§02 System Architecture & Component Boundaries / Layer Breakdown"
+
+[[links]]
+relation = "refines"
+target = "ARCH-C913AR86"

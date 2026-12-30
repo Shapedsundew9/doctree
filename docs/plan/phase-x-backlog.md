@@ -1,9 +1,9 @@
-# Phase 4 Backlog & Post-Prototype Roadmap
+# Phase X Backlog & Post-Prototype Roadmap
 
 This document captures concrete next-phase engineering inputs emerging from the completed Phases 1–3 prototype (`docs/plan/discovery-m1.md` through `discovery-m3.md`).
 
 > [!NOTE]
-> The dev container compose file (`.devcontainer/docker-compose.yml`) already defines `postgres` (`postgres:18` on port `5432`) and `neo4j` (`neo4j:community` with APOC on ports `7474`/`7687`). When Phase 4 work begins, add `"postgres"` and/or `"neo4j"` to `runServices` in `.devcontainer/devcontainer.json` and rebuild/reopen the dev container.
+> The dev container compose file (`.devcontainer/docker-compose.yml`) already defines `postgres` (`postgres:18` on port `5432`) and `neo4j` (`neo4j:community` with APOC on ports `7474`/`7687`). When Phase X work begins, add `"postgres"` and/or `"neo4j"` to `runServices` in `.devcontainer/devcontainer.json` and rebuild/reopen the dev container.
 
 ---
 

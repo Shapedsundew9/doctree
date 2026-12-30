@@ -1,0 +1,26 @@
+#:schema ../../../../.doctree/schemas/core-item.v1.schema.json
+schema_version = "1.0"
+id = "ARCH-EFEDJBV9"
+doc = "architecture"
+kind = "decision"
+status = "proposed"
+title = "Atomic Temp-File Rebuild Swap and In-Memory Ref Diffs"
+statement = "Build cold SQLite indexes in parallel into a temp file (.cache/doctree.db.tmp.<pid>), populate git_provenance, optimize FTS5, and atomically rename() over the active DB; run historical ref diffs on ephemeral in-memory projections."
+tags = ["database", "decision"]
+
+[review]
+normative_hash = "sha256:5db8f7151f5085601dc52c355eaa07d6ca644901882e257b448c2cb207c28db3"
+
+[authorship]
+origin_author = "agent:dogfood-arch-spec"
+source_system = "mcp"
+
+[[provenance]]
+source_type = "legacy_html"
+ref = "docs/git_backed_requirements_structured_document_architecture_specification.html"
+source_hash = "sha256:90ba22cd6ba156db683c945cfaae561a3af60aee50fc55a0ee217730f19385ec"
+excerpt_locator = "§07 Transient Database Schema & Sync Architecture / Atomic Sync & Scale-Out Backend Trait"
+
+[[links]]
+relation = "justified_by"
+target = "ARCH-JEFQDSE8"

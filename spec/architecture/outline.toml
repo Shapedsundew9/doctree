@@ -44,3 +44,10 @@ kind = "section"
 title = "Configuration & Discovery"
 number = true
 items = ["ARCH-3VQ72A0Z", "ARCH-B78MEPNJ", "ARCH-0VZQE5JM", "ARCH-SAER0G3G"]
+
+[[nodes]]
+id = "sec-07-database"
+kind = "section"
+title = "Transient Database Schema & Sync Architecture"
+number = true
+items = ["ARCH-JEFQDSE8", "ARCH-RHXHSNDT", "ARCH-KBMSF3X4", "ARCH-7VEW0AHZ", "ARCH-EFEDJBV9", "ARCH-TQ5EAZQB"]

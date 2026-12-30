@@ -1,0 +1,22 @@
+#:schema ../../../../.doctree/schemas/core-item.v1.schema.json
+schema_version = "1.0"
+id = "ARCH-RHXHSNDT"
+doc = "architecture"
+kind = "decision"
+status = "proposed"
+title = "SQLite WAL, Foreign Keys, and FTS5 Default Read Model"
+statement = "Use bundled SQLite with foreign_keys = ON, WAL journal mode, normalized tables (meta, documents, outline_nodes, items, item_links, item_tags, item_extensions, git_provenance), and an items_fts FTS5 virtual table behind a narrow StorageBackend trait."
+tags = ["database", "decision", "sqlite"]
+
+[review]
+normative_hash = "sha256:b7a06b356a216c495d8499f76460d722f159375dba27735285532047f66def7b"
+
+[authorship]
+origin_author = "agent:dogfood-arch-spec"
+source_system = "mcp"
+
+[[provenance]]
+source_type = "legacy_html"
+ref = "docs/git_backed_requirements_structured_document_architecture_specification.html"
+source_hash = "sha256:90ba22cd6ba156db683c945cfaae561a3af60aee50fc55a0ee217730f19385ec"
+excerpt_locator = "§07 Transient Database Schema & Sync Architecture / Code 1"

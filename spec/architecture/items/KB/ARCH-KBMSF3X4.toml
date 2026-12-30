@@ -1,0 +1,26 @@
+#:schema ../../../../.doctree/schemas/core-item.v1.schema.json
+schema_version = "1.0"
+id = "ARCH-KBMSF3X4"
+doc = "architecture"
+kind = "requirement"
+status = "proposed"
+title = "Materialized Suspect-Link and Unratified-Item Views"
+statement = "Expose v_suspect_links (edges where target_hash is non-null and differs from the target's current normative_hash) and v_unratified_items (active items where reviewed_hash is null or differs from normative_hash)."
+tags = ["database", "requirement", "suspect"]
+
+[review]
+normative_hash = "sha256:9f63002e4994389d32fde6f203427aadf92f2b63e1b7f3ecdb5c19de7a34337c"
+
+[authorship]
+origin_author = "agent:dogfood-arch-spec"
+source_system = "mcp"
+
+[[provenance]]
+source_type = "legacy_html"
+ref = "docs/git_backed_requirements_structured_document_architecture_specification.html"
+source_hash = "sha256:90ba22cd6ba156db683c945cfaae561a3af60aee50fc55a0ee217730f19385ec"
+excerpt_locator = "§07 Transient Database Schema & Sync Architecture / Code 1"
+
+[[links]]
+relation = "refines"
+target = "ARCH-RHXHSNDT"

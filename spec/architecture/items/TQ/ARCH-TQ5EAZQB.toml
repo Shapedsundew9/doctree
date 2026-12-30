@@ -1,0 +1,22 @@
+#:schema ../../../../.doctree/schemas/core-item.v1.schema.json
+schema_version = "1.0"
+id = "ARCH-TQ5EAZQB"
+doc = "architecture"
+kind = "verification"
+status = "proposed"
+title = "Delete-and-Rebuild Equivalence Verification"
+statement = "Verify that deleting .cache/doctree.db and running index --rebuild restores identical item counts, FTS5 search hits, suspect link views, and Git provenance rows."
+tags = ["database", "verification"]
+
+[review]
+normative_hash = "sha256:1858b4998f1bcba0bab9b4080e87a711fac902385a6f3a8c248e8421a61928d5"
+
+[authorship]
+origin_author = "agent:dogfood-arch-spec"
+source_system = "mcp"
+
+[[provenance]]
+source_type = "legacy_html"
+ref = "docs/git_backed_requirements_structured_document_architecture_specification.html"
+source_hash = "sha256:90ba22cd6ba156db683c945cfaae561a3af60aee50fc55a0ee217730f19385ec"
+excerpt_locator = "§07 Transient Database Schema & Sync Architecture"

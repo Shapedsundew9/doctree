@@ -65,3 +65,10 @@ kind = "section"
 title = "Deterministic Compilation, CI Validation & Governance"
 number = true
 items = ["ARCH-DQJF6HNT", "ARCH-PFMY1JFM", "ARCH-WMKTBNWG", "ARCH-NDN5BD75", "ARCH-FFYN10NB", "ARCH-4P9FHG5B"]
+
+[[nodes]]
+id = "sec-10-roadmap"
+kind = "section"
+title = "Rust Implementation Blueprint & Phased Roadmap"
+number = true
+items = ["ARCH-JQS8VT2N", "ARCH-0B4CWR5Q", "ARCH-Q0X70RNT", "ARCH-KWXYCZTB", "ARCH-ZEPSWVMK", "ARCH-TNJWDW1A"]

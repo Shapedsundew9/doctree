@@ -1,0 +1,22 @@
+#:schema ../../../../.doctree/schemas/core-item.v1.schema.json
+schema_version = "1.0"
+id = "ARCH-JQS8VT2N"
+doc = "architecture"
+kind = "decision"
+status = "proposed"
+title = "Multi-Crate Rust Workspace Blueprint"
+statement = "Implement the architecture as modular Rust crates separating core AST/hashing/validation, Git provenance/worktrees, pluggable SQLite/PG storage adapters, MiniJinja rendering, tokio/rmcp stdio MCP server, and clap CLI."
+tags = ["decision", "rust"]
+
+[review]
+normative_hash = "sha256:c6998c54e01d0b8824d8f65b806edc037b53e8a35f1d6bab50e0ba7a0d666e43"
+
+[authorship]
+origin_author = "agent:dogfood-arch-spec"
+source_system = "mcp"
+
+[[provenance]]
+source_type = "legacy_html"
+ref = "docs/git_backed_requirements_structured_document_architecture_specification.html"
+source_hash = "sha256:90ba22cd6ba156db683c945cfaae561a3af60aee50fc55a0ee217730f19385ec"
+excerpt_locator = "§10 Rust Implementation Blueprint & Phased Roadmap / Table 1"

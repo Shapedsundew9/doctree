@@ -1,0 +1,22 @@
+#:schema ../../../../.doctree/schemas/core-item.v1.schema.json
+schema_version = "1.0"
+id = "ARCH-TNJWDW1A"
+doc = "architecture"
+kind = "note"
+status = "proposed"
+title = "Open Decisions Recorded in Draft Spec"
+statement = "Original draft open questions: finalize repository doc.prefix conventions, confirm normative = true extension fields for hashing, define initial [ext.*] JSON Schemas (hardware, verification, safety, tks), and select the CI ratification enforcement mechanism."
+tags = ["note", "open-questions"]
+
+[review]
+normative_hash = "sha256:fc44b4e1ee9cdf5835804b2fe84eb18296a395f37ce28d875fa1cb89ce36c9ea"
+
+[authorship]
+origin_author = "agent:dogfood-arch-spec"
+source_system = "mcp"
+
+[[provenance]]
+source_type = "legacy_html"
+ref = "docs/git_backed_requirements_structured_document_architecture_specification.html"
+source_hash = "sha256:90ba22cd6ba156db683c945cfaae561a3af60aee50fc55a0ee217730f19385ec"
+excerpt_locator = "§10 Rust Implementation Blueprint & Phased Roadmap / 4-Phase Delivery Roadmap / Federation & `tks` Projection"

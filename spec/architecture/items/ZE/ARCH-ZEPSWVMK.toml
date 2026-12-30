@@ -1,0 +1,26 @@
+#:schema ../../../../.doctree/schemas/core-item.v1.schema.json
+schema_version = "1.0"
+id = "ARCH-ZEPSWVMK"
+doc = "architecture"
+kind = "goal"
+status = "proposed"
+title = "Phase 4: Multi-Repo Federation and Scale-Out Projection"
+statement = "Deliver prefix-sharding automation, multi-repo [[workspace.sources]] federation, and optional PostgreSQL 19 / pgvector / Neo4j / tks backend projections."
+tags = ["goal", "roadmap"]
+
+[review]
+normative_hash = "sha256:efb05d8e2628844f82fca4051867ceefa260e762944b535fb2417f439563d8e4"
+
+[authorship]
+origin_author = "agent:dogfood-arch-spec"
+source_system = "mcp"
+
+[[provenance]]
+source_type = "legacy_html"
+ref = "docs/git_backed_requirements_structured_document_architecture_specification.html"
+source_hash = "sha256:90ba22cd6ba156db683c945cfaae561a3af60aee50fc55a0ee217730f19385ec"
+excerpt_locator = "§10 Rust Implementation Blueprint & Phased Roadmap / 4-Phase Delivery Roadmap / Federation & `tks` Projection"
+
+[[links]]
+relation = "refines"
+target = "ARCH-JQS8VT2N"

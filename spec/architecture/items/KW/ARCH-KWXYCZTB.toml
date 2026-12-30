@@ -1,0 +1,26 @@
+#:schema ../../../../.doctree/schemas/core-item.v1.schema.json
+schema_version = "1.0"
+id = "ARCH-KWXYCZTB"
+doc = "architecture"
+kind = "goal"
+status = "proposed"
+title = "Phase 3: Agent Worktrees and Ratification CI Gate"
+statement = "Deliver worktree-isolated write MCP tools with CAS, human-only ratify/approve-link CLI commands, CODEOWNERS, and GitHub Actions validation workflows."
+tags = ["goal", "roadmap"]
+
+[review]
+normative_hash = "sha256:f78a5ed59f592add553dbc799b60153bb6244e4d4392d56da4dbdbdf6640fe44"
+
+[authorship]
+origin_author = "agent:dogfood-arch-spec"
+source_system = "mcp"
+
+[[provenance]]
+source_type = "legacy_html"
+ref = "docs/git_backed_requirements_structured_document_architecture_specification.html"
+source_hash = "sha256:90ba22cd6ba156db683c945cfaae561a3af60aee50fc55a0ee217730f19385ec"
+excerpt_locator = "§10 Rust Implementation Blueprint & Phased Roadmap / 4-Phase Delivery Roadmap / Agent Worktrees & CI"
+
+[[links]]
+relation = "refines"
+target = "ARCH-JQS8VT2N"

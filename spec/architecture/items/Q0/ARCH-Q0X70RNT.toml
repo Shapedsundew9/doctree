@@ -1,0 +1,26 @@
+#:schema ../../../../.doctree/schemas/core-item.v1.schema.json
+schema_version = "1.0"
+id = "ARCH-Q0X70RNT"
+doc = "architecture"
+kind = "goal"
+status = "proposed"
+title = "Phase 2: SQLite Read Model and Read-Only MCP"
+statement = "Deliver the transient SQLite + FTS5 database, git_provenance extraction, suspect-link views, atomic rebuild swap, and read-only MCP query tools."
+tags = ["goal", "roadmap"]
+
+[review]
+normative_hash = "sha256:d71553e9f42bc77470fd0d593ca62b1b488316786e3f427494a1abd88d362614"
+
+[authorship]
+origin_author = "agent:dogfood-arch-spec"
+source_system = "mcp"
+
+[[provenance]]
+source_type = "legacy_html"
+ref = "docs/git_backed_requirements_structured_document_architecture_specification.html"
+source_hash = "sha256:90ba22cd6ba156db683c945cfaae561a3af60aee50fc55a0ee217730f19385ec"
+excerpt_locator = "§10 Rust Implementation Blueprint & Phased Roadmap / 4-Phase Delivery Roadmap / SQLite Index & Read MCP"
+
+[[links]]
+relation = "refines"
+target = "ARCH-JQS8VT2N"

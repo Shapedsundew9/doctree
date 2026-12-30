@@ -1,0 +1,26 @@
+#:schema ../../../../.doctree/schemas/core-item.v1.schema.json
+schema_version = "1.0"
+id = "ARCH-C37CMX10"
+doc = "architecture"
+kind = "requirement"
+status = "proposed"
+title = "Atomic Pre-Commit Validation in Agent Worktrees"
+statement = "Before committing inside an agent worktree, every write tool shall run strict schema validation, canonical formatting checks, deterministic Markdown/HTML compilation, and ephemeral in-memory SQLite indexing, rolling back cleanly on any failure."
+tags = ["mcp", "requirement", "validation"]
+
+[review]
+normative_hash = "sha256:fadf35ae02a8d77e1924d5c3edff54255fe65ecdf08bd6f732b9bfa36219fa54"
+
+[authorship]
+origin_author = "agent:dogfood-arch-spec"
+source_system = "mcp"
+
+[[provenance]]
+source_type = "legacy_html"
+ref = "docs/git_backed_requirements_structured_document_architecture_specification.html"
+source_hash = "sha256:90ba22cd6ba156db683c945cfaae561a3af60aee50fc55a0ee217730f19385ec"
+excerpt_locator = "§08 MCP Interface Contract (Read/Write Separation) / Worktree Isolation & Concurrency Rules"
+
+[[links]]
+relation = "refines"
+target = "ARCH-WQ235958"

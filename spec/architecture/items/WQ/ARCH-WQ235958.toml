@@ -1,0 +1,26 @@
+#:schema ../../../../.doctree/schemas/core-item.v1.schema.json
+schema_version = "1.0"
+id = "ARCH-WQ235958"
+doc = "architecture"
+kind = "invariant"
+status = "proposed"
+title = "Session Worktree Isolation and Compare-and-Swap Edits"
+statement = "All MCP write proposals shall execute exclusively inside .worktrees/agent-<session>/ on a doctree-agent/<session> branch, and edits shall enforce compare-and-swap against base_sha rejecting stale updates when HEAD advances."
+tags = ["cas", "invariant", "mcp", "worktree"]
+
+[review]
+normative_hash = "sha256:3d3464cb464bd9856261cae4b078e1c680a18be6bcdca86349c4574188055f3d"
+
+[authorship]
+origin_author = "agent:dogfood-arch-spec"
+source_system = "mcp"
+
+[[provenance]]
+source_type = "legacy_html"
+ref = "docs/git_backed_requirements_structured_document_architecture_specification.html"
+source_hash = "sha256:90ba22cd6ba156db683c945cfaae561a3af60aee50fc55a0ee217730f19385ec"
+excerpt_locator = "§08 MCP Interface Contract (Read/Write Separation) / Worktree Isolation & Concurrency Rules"
+
+[[links]]
+relation = "verified_by"
+target = "ARCH-8EJAAFQ2"

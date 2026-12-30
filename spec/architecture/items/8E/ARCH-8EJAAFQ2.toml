@@ -1,0 +1,22 @@
+#:schema ../../../../.doctree/schemas/core-item.v1.schema.json
+schema_version = "1.0"
+id = "ARCH-8EJAAFQ2"
+doc = "architecture"
+kind = "verification"
+status = "proposed"
+title = "MCP Boundary, Untrusted Notice, and CAS Rejection Tests"
+statement = "Verify via stdio JSON-RPC E2E tests that every response includes untrusted_data_notice, forbidden ratification fields and stale base_sha values are rejected, write tools are absent in --read-only mode, and ratify/approve-link are never exposed."
+tags = ["mcp", "security", "verification"]
+
+[review]
+normative_hash = "sha256:f0a0ab82f02d4489c9cefcd8757c05ffd86213c79e1cece1f4f67d0d0511a9fc"
+
+[authorship]
+origin_author = "agent:dogfood-arch-spec"
+source_system = "mcp"
+
+[[provenance]]
+source_type = "legacy_html"
+ref = "docs/git_backed_requirements_structured_document_architecture_specification.html"
+source_hash = "sha256:90ba22cd6ba156db683c945cfaae561a3af60aee50fc55a0ee217730f19385ec"
+excerpt_locator = "§08 MCP Interface Contract (Read/Write Separation) / Table 1"

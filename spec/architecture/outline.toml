@@ -51,3 +51,10 @@ kind = "section"
 title = "Transient Database Schema & Sync Architecture"
 number = true
 items = ["ARCH-JEFQDSE8", "ARCH-RHXHSNDT", "ARCH-KBMSF3X4", "ARCH-7VEW0AHZ", "ARCH-EFEDJBV9", "ARCH-TQ5EAZQB"]
+
+[[nodes]]
+id = "sec-08-mcp"
+kind = "section"
+title = "MCP Interface Contract (Read/Write Separation)"
+number = true
+items = ["ARCH-JX0CEYCP", "ARCH-2GAQE34P", "ARCH-MJTRB86Z", "ARCH-WQ235958", "ARCH-05GGYM2M", "ARCH-C37CMX10", "ARCH-8EJAAFQ2"]

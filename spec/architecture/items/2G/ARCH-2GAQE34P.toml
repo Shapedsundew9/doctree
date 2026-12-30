@@ -1,0 +1,22 @@
+#:schema ../../../../.doctree/schemas/core-item.v1.schema.json
+schema_version = "1.0"
+id = "ARCH-2GAQE34P"
+doc = "architecture"
+kind = "requirement"
+status = "proposed"
+title = "Worktree-Isolated Write MCP Tool Surface"
+statement = "Expose proposal write tools (propose_new_item, propose_item_edit, propose_link, remove_link, propose_deprecate_or_split, propose_outline_reorder, validate_worktree) only in read-write mode, returning structured diffs without modifying the main branch."
+tags = ["mcp", "requirement"]
+
+[review]
+normative_hash = "sha256:2d9f21ee14d20dfb8b304d65fd5503ce5fd5bc454c3fbf359dd243cde73ef32d"
+
+[authorship]
+origin_author = "agent:dogfood-arch-spec"
+source_system = "mcp"
+
+[[provenance]]
+source_type = "legacy_html"
+ref = "docs/git_backed_requirements_structured_document_architecture_specification.html"
+source_hash = "sha256:90ba22cd6ba156db683c945cfaae561a3af60aee50fc55a0ee217730f19385ec"
+excerpt_locator = "§08 MCP Interface Contract (Read/Write Separation) / Table 1"

@@ -1,0 +1,22 @@
+#:schema ../../../../.doctree/schemas/core-item.v1.schema.json
+schema_version = "1.0"
+id = "ARCH-JX0CEYCP"
+doc = "architecture"
+kind = "requirement"
+status = "proposed"
+title = "Token-Bounded Read-Only MCP Tool Surface"
+statement = "Expose structured read tools (get_item, get_subtree, get_outline, search_items, trace_upstream, trace_downstream, impact_analysis, list_suspect_links, coverage_report, diff_refs, get_provenance, render_preview) returning JSON bounded by mcp.max_response_bytes without mutating repository files."
+tags = ["mcp", "requirement"]
+
+[review]
+normative_hash = "sha256:a2b52d7b753ebc085f19b809ff669c6e55a9df2a692335d54b45f7e791a9294b"
+
+[authorship]
+origin_author = "agent:dogfood-arch-spec"
+source_system = "mcp"
+
+[[provenance]]
+source_type = "legacy_html"
+ref = "docs/git_backed_requirements_structured_document_architecture_specification.html"
+source_hash = "sha256:90ba22cd6ba156db683c945cfaae561a3af60aee50fc55a0ee217730f19385ec"
+excerpt_locator = "§08 MCP Interface Contract (Read/Write Separation) / Table 1"

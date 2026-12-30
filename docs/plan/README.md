@@ -19,10 +19,14 @@ Phase 4 (multi-repo federation, PostgreSQL 19 / `pgvector`, Neo4j / `tks` projec
 | Document | Purpose | Primary Audience |
 | :--- | :--- | :--- |
 | [README.md](./README.md) | Master index, naming conventions, gap-fill design decisions, and architecture overview | Human, Coordinator, All Agents |
-| [coordinator-runbook.md](./coordinator-runbook.md) | Execution protocol, model routing (`Helium-Medium` / `Helium-High` / `Neon-High`), Git workflow, escalation rules, and kickoff prompt | Coordinator Agent (`Gemini Helium (Medium)`) |
-| [milestone-1-foundation-core-compiler.md](./milestone-1-foundation-core-compiler.md) | **Milestone 1:** Devcontainer/workspace infrastructure, `doctree-core`, `doctree-render`, `doctree-cli` (core), schemas, fixtures | Coordinator + Implementers |
-| [milestone-2-read-model-mcp.md](./milestone-2-read-model-mcp.md) | **Milestone 2:** `doctree-git` (read/provenance), `doctree-store`, `doctree-store-sqlite`, read-only `doctree-mcp` | Coordinator + Implementers |
-| [milestone-3-write-mcp-governance-ci.md](./milestone-3-write-mcp-governance-ci.md) | **Milestone 3:** Git worktree sessions, write `doctree-mcp`, human ratification CLI, CI governance, Prototype User-Testing Gate | Coordinator + Implementers + Human Tester |
+| [coordinator-runbook.md](./coordinator-runbook.md) | Execution protocol, model routing (`Helium-Medium` / `Helium-High` / `Neon-High`), Git workflow, escalation rules, and kickoff prompt (Milestones 1–3) | Coordinator Agent (`Gemini Helium (Medium)`) |
+| [milestone-1-foundation-core-compiler.md](./milestone-1-foundation-core-compiler.md) | **Milestone 1 (Complete):** Devcontainer/workspace infrastructure, `doctree-core`, `doctree-render`, `doctree-cli` (core), schemas, fixtures | Coordinator + Implementers |
+| [milestone-2-read-model-mcp.md](./milestone-2-read-model-mcp.md) | **Milestone 2 (Complete):** `doctree-git` (read/provenance), `doctree-store`, `doctree-store-sqlite`, read-only `doctree-mcp` | Coordinator + Implementers |
+| [milestone-3-write-mcp-governance-ci.md](./milestone-3-write-mcp-governance-ci.md) | **Milestone 3 (Complete):** Git worktree sessions, write `doctree-mcp`, human ratification CLI, CI governance, Prototype User-Testing Gate | Coordinator + Implementers + Human Tester |
+| [coordinator-runbook-ingestion.md](./coordinator-runbook-ingestion.md) | Execution protocol & kickoff prompt for **Milestones 4–5** (Document Ingestion & Authoring Pipeline) | Coordinator Agent (`Gemini Helium (Medium)`) |
+| [milestone-4-profiles-ingest-engine.md](./milestone-4-profiles-ingest-engine.md) | **Milestone 4:** Document profiles (`vision` / `requirements` / `architecture`), rich/Mermaid rendering, `doctree-ingest` mechanical HTML/Markdown/SVG/Mermaid extractor, CLI (`ingest extract`, `doc new`) | Coordinator + Implementers |
+| [milestone-5-mcp-ingestion-dogfooding.md](./milestone-5-mcp-ingestion-dogfooding.md) | **Milestone 5:** Ingestion MCP tools (`prepare_source_document`, `read_source_section`, `propose_document`, `propose_batch` with `temp_id`s), layered AI guidance (MCP Prompts/Resources/Instructions + `SKILL.md`), live dogfooding ingestion of `SPEC-REQ-ARCH-001` into `spec/` | Coordinator + Implementers + Human Reviewer |
+| [phase-4-backlog.md](./phase-4-backlog.md) | Post-prototype scale-out backlog (federation, PostgreSQL/`pgvector`, Neo4j/`tks`, Streamable HTTP MCP, `doctree reshard`) | Human + Future Planning |
 
 ## 3. Specification-to-Codebase Naming Map
 

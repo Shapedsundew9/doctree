@@ -1,19 +1,30 @@
-# CODEOWNERS for doctree governance and CI protection.
+# CODEOWNERS for doctree governance and CI protection
+
 #
+
 # Replace the placeholder `@repo-maintainers` with your real GitHub user
-# handle(s) or organization team(s) (e.g. `@your-org/doctree-maintainers`),
+
+# handle(s) or organization team(s) (e.g. `@your-org/doctree-maintainers`)
+
 # then enable "Require review from Code Owners" in GitHub branch protection
-# rules for `main`.
+
+# rules for `main`
+
 #
-# Syntax reference:
-# https://docs.github.com/en/repositories/managing-your-repositorys-settings-and-features/customizing-your-repository/about-code-owners
+
+# Syntax reference
+
+# <https://docs.github.com/en/repositories/managing-your-repositorys-settings-and-features/customizing-your-repository/about-code-owners>
 
 # doctree schemas, templates, and workspace config (at any depth)
+
 .doctree/ @repo-maintainers
 doctree.toml @repo-maintainers
 
 # Canonical fixture and rendered specification artifacts
+
 /examples/vision/ @repo-maintainers
 
 # Governance CI workflow
+
 /.github/workflows/doctree-ci.yml @repo-maintainers

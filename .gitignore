@@ -50,3 +50,6 @@ __pycache__/
 # doctree transient local state
 .cache/
 .worktrees/
+
+# Scratchpad
+scratchpad/

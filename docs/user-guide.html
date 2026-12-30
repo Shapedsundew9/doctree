@@ -1,0 +1,2677 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>doctree Operational User Guide — Interactive Walkthrough</title>
+<style>
+  /* ========================================================================
+     DESIGN SYSTEM: Brushed-Steel Dark Monolith + Crisp Archival Light Mode
+     Zero external dependencies — 100% offline-capable single HTML file.
+     ======================================================================== */
+  :root,
+  [data-theme="dark"] {
+    --bg-canvas: #0c0f13;
+    --bg-panel: #12161c;
+    --bg-panel-elev: #161c24;
+    --bg-hover: #1d2530;
+    --bg-code: #0a0d11;
+    --border-hair: #262e3a;
+    --border-strong: #344052;
+    --text-primary: #dce2ea;
+    --text-heading: #eef2f7;
+    --text-secondary: #98a4b3;
+    --text-dim: #6e7c8e;
+    --accent-blue: #6e9bc5;
+    --accent-blue-bright: #a8c6e2;
+    --accent-blue-bg: rgba(110, 155, 197, 0.12);
+    --accent-sage: #5e9e7e;
+    --accent-sage-bright: #9fd0b7;
+    --accent-sage-bg: rgba(94, 158, 126, 0.12);
+    --accent-amber: #c89b54;
+    --accent-amber-bright: #e4c38b;
+    --accent-amber-bg: rgba(200, 155, 84, 0.12);
+    --accent-terra: #c96f62;
+    --accent-terra-bright: #e6a39a;
+    --accent-terra-bg: rgba(201, 111, 98, 0.12);
+    --accent-violet: #9a86c5;
+    --accent-violet-bg: rgba(154, 134, 197, 0.12);
+    --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.3);
+    --topbar-bg: rgba(18, 22, 28, 0.94);
+    --backdrop-bg: rgba(0, 0, 0, 0.65);
+  }
+
+  [data-theme="light"] {
+    --bg-canvas: #f6f8fa;
+    --bg-panel: #ffffff;
+    --bg-panel-elev: #f0f3f7;
+    --bg-hover: #e6ebf1;
+    --bg-code: #f1f5f9;
+    --border-hair: #d8dee6;
+    --border-strong: #bcc6d3;
+    --text-primary: #1f2937;
+    --text-heading: #0f172a;
+    --text-secondary: #475569;
+    --text-dim: #64748b;
+    --accent-blue: #1d5d9b;
+    --accent-blue-bright: #164878;
+    --accent-blue-bg: rgba(29, 93, 155, 0.09);
+    --accent-sage: #1e7450;
+    --accent-sage-bright: #145338;
+    --accent-sage-bg: rgba(30, 116, 80, 0.09);
+    --accent-amber: #9a6700;
+    --accent-amber-bright: #784f00;
+    --accent-amber-bg: rgba(154, 103, 0, 0.10);
+    --accent-terra: #b42318;
+    --accent-terra-bright: #8a1b12;
+    --accent-terra-bg: rgba(180, 35, 24, 0.08);
+    --accent-violet: #6d28d9;
+    --accent-violet-bg: rgba(109, 40, 217, 0.08);
+    --shadow-sm: 0 1px 2px rgba(15, 23, 42, 0.06);
+    --topbar-bg: rgba(255, 255, 255, 0.94);
+    --backdrop-bg: rgba(15, 23, 42, 0.45);
+  }
+
+  :root {
+    --font-sans: "Inter", system-ui, -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    --font-mono: "JetBrains Mono", "Fira Code", ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    --sidebar-w: 288px;
+    --radius-sm: 4px;
+    --radius-md: 6px;
+    --radius-lg: 8px;
+  }
+
+  * { box-sizing: border-box; }
+  html { scroll-behavior: smooth; background: var(--bg-canvas); color: var(--text-primary); }
+  body {
+    margin: 0;
+    font-family: var(--font-sans);
+    font-size: 15px;
+    line-height: 1.65;
+    color: var(--text-primary);
+    background: var(--bg-canvas);
+    -webkit-font-smoothing: antialiased;
+  }
+  a { color: var(--accent-blue); text-decoration: none; }
+  a:hover { text-decoration: underline; }
+  code {
+    font-family: var(--font-mono);
+    font-size: 0.87em;
+    background: var(--bg-code);
+    border: 1px solid var(--border-hair);
+    padding: 1px 5px;
+    border-radius: 3px;
+    color: var(--text-heading);
+  }
+  pre {
+    margin: 0;
+    font-family: var(--font-mono);
+    font-size: 12.5px;
+    line-height: 1.55;
+    overflow-x: auto;
+    color: var(--text-primary);
+  }
+  pre code {
+    border: none;
+    background: transparent;
+    padding: 0;
+    font-size: inherit;
+    color: inherit;
+  }
+
+  /* Layout Shell */
+  .app-shell {
+    display: flex;
+    min-height: 100vh;
+    width: 100%;
+  }
+
+  /* Sidebar */
+  .sidebar {
+    position: fixed;
+    top: 0;
+    left: 0;
+    bottom: 0;
+    width: var(--sidebar-w);
+    background: var(--bg-panel);
+    border-right: 1px solid var(--border-hair);
+    display: flex;
+    flex-direction: column;
+    z-index: 40;
+    overflow-y: auto;
+    padding: 20px 16px 24px;
+    transition: transform 0.2s ease;
+  }
+  .sidebar-brand {
+    border-bottom: 1px solid var(--border-hair);
+    padding-bottom: 14px;
+    margin-bottom: 14px;
+  }
+  .sidebar-kicker {
+    font-family: var(--font-mono);
+    font-size: 10.5px;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: var(--accent-blue);
+    margin-bottom: 5px;
+  }
+  .sidebar-title {
+    font-size: 15px;
+    font-weight: 700;
+    line-height: 1.3;
+    color: var(--text-heading);
+    margin: 0;
+  }
+  .progress-card {
+    background: var(--bg-panel-elev);
+    border: 1px solid var(--border-hair);
+    border-radius: var(--radius-md);
+    padding: 10px 12px;
+    margin-bottom: 14px;
+  }
+  .progress-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    font-family: var(--font-mono);
+    font-size: 11px;
+    color: var(--text-secondary);
+    margin-bottom: 6px;
+  }
+  .progress-row button {
+    border: none;
+    background: transparent;
+    color: var(--text-dim);
+    font-family: var(--font-mono);
+    font-size: 10.5px;
+    cursor: pointer;
+    padding: 0;
+    text-decoration: underline;
+  }
+  .progress-row button:hover { color: var(--text-primary); }
+  .progress-track {
+    width: 100%;
+    height: 6px;
+    border-radius: 999px;
+    background: var(--border-hair);
+    overflow: hidden;
+  }
+  .progress-fill {
+    height: 100%;
+    width: 0%;
+    background: linear-gradient(90deg, var(--accent-blue), var(--accent-sage));
+    transition: width 0.25s ease;
+  }
+
+  .toc-label {
+    font-family: var(--font-mono);
+    font-size: 10px;
+    text-transform: uppercase;
+    letter-spacing: 0.1em;
+    color: var(--text-dim);
+    margin: 6px 0 8px 4px;
+  }
+  .toc-list {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    flex: 1;
+  }
+  .toc-list li { margin-bottom: 2px; }
+  .toc-link {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 7px 8px;
+    border-radius: var(--radius-sm);
+    font-size: 12.5px;
+    line-height: 1.3;
+    color: var(--text-secondary);
+    text-decoration: none;
+    border-left: 2px solid transparent;
+    transition: background 0.12s, color 0.12s, border-color 0.12s;
+  }
+  .toc-link:hover { background: var(--bg-hover); color: var(--text-primary); text-decoration: none; }
+  .toc-link.active {
+    background: var(--accent-blue-bg);
+    color: var(--text-heading);
+    border-left-color: var(--accent-blue);
+    font-weight: 500;
+  }
+  .toc-num {
+    font-family: var(--font-mono);
+    font-size: 10.5px;
+    color: var(--text-dim);
+    width: 20px;
+    flex-shrink: 0;
+  }
+  .toc-link.active .toc-num { color: var(--accent-blue); }
+  .toc-check {
+    margin-left: auto;
+    font-family: var(--font-mono);
+    font-size: 11px;
+    color: var(--accent-sage);
+    opacity: 0;
+    transition: opacity 0.15s;
+  }
+  .toc-link.completed .toc-check { opacity: 1; }
+
+  .sidebar-footer {
+    border-top: 1px solid var(--border-hair);
+    padding-top: 12px;
+    margin-top: 12px;
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+  }
+  .sidebar-note {
+    grid-column: 1 / -1;
+    font-family: var(--font-mono);
+    font-size: 10.5px;
+    color: var(--text-dim);
+    text-align: center;
+    padding-top: 2px;
+  }
+
+  /* Buttons */
+  .btn {
+    font-family: var(--font-mono);
+    font-size: 11.5px;
+    padding: 6px 11px;
+    border-radius: var(--radius-sm);
+    border: 1px solid var(--border-strong);
+    background: var(--bg-panel-elev);
+    color: var(--text-primary);
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    transition: background 0.12s, border-color 0.12s, color 0.12s;
+    white-space: nowrap;
+  }
+  .btn:hover { background: var(--bg-hover); border-color: var(--accent-blue); }
+  .btn-primary {
+    background: var(--accent-blue-bg);
+    border-color: var(--accent-blue);
+    color: var(--accent-blue-bright);
+  }
+  .btn-sage {
+    background: var(--accent-sage-bg);
+    border-color: var(--accent-sage);
+    color: var(--accent-sage-bright);
+  }
+  .btn-amber {
+    background: var(--accent-amber-bg);
+    border-color: var(--accent-amber);
+    color: var(--accent-amber-bright);
+  }
+  .btn-terra {
+    background: var(--accent-terra-bg);
+    border-color: var(--accent-terra);
+    color: var(--accent-terra-bright);
+  }
+  .btn-sm { padding: 4px 8px; font-size: 10.5px; }
+
+  /* Mobile Bar */
+  .mobile-bar {
+    display: none;
+    position: sticky;
+    top: 0;
+    z-index: 36;
+    background: var(--topbar-bg);
+    backdrop-filter: blur(8px);
+    border-bottom: 1px solid var(--border-hair);
+    padding: 10px 14px;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+  }
+  .mobile-bar-title {
+    font-family: var(--font-mono);
+    font-size: 12px;
+    color: var(--text-heading);
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .sidebar-backdrop {
+    display: none;
+    position: fixed;
+    inset: 0;
+    background: var(--backdrop-bg);
+    z-index: 38;
+  }
+
+  /* Main Area */
+  .main-content {
+    margin-left: var(--sidebar-w);
+    flex: 1;
+    min-width: 0;
+    padding: 0 36px 96px;
+  }
+
+  /* Sticky Setup / Command Customizer Bar */
+  .customizer-bar {
+    position: sticky;
+    top: 0;
+    z-index: 30;
+    background: var(--topbar-bg);
+    backdrop-filter: blur(8px);
+    border-bottom: 1px solid var(--border-hair);
+    margin: 0 -36px 32px;
+    padding: 10px 36px;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 12px 18px;
+  }
+  .customizer-group {
+    display: flex;
+    align-items: center;
+    gap: 7px;
+    font-family: var(--font-mono);
+    font-size: 11px;
+    color: var(--text-secondary);
+  }
+  .customizer-label {
+    color: var(--text-dim);
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    font-size: 10px;
+  }
+  .segmented {
+    display: inline-flex;
+    border: 1px solid var(--border-strong);
+    border-radius: var(--radius-sm);
+    overflow: hidden;
+    background: var(--bg-panel-elev);
+  }
+  .segmented button {
+    border: none;
+    background: transparent;
+    color: var(--text-secondary);
+    font-family: var(--font-mono);
+    font-size: 10.5px;
+    padding: 4px 9px;
+    cursor: pointer;
+    transition: background 0.12s, color 0.12s;
+  }
+  .segmented button + button { border-left: 1px solid var(--border-hair); }
+  .segmented button.active {
+    background: var(--accent-blue-bg);
+    color: var(--accent-blue-bright);
+    font-weight: 600;
+  }
+  .customizer-input {
+    font-family: var(--font-mono);
+    font-size: 11.5px;
+    padding: 4px 8px;
+    border-radius: var(--radius-sm);
+    border: 1px solid var(--border-strong);
+    background: var(--bg-code);
+    color: var(--text-heading);
+    width: 170px;
+  }
+  .customizer-input:focus {
+    outline: none;
+    border-color: var(--accent-blue);
+  }
+  .customizer-toggle {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    cursor: pointer;
+    user-select: none;
+    font-size: 11px;
+    color: var(--text-secondary);
+  }
+  .customizer-toggle input { accent-color: var(--accent-blue); cursor: pointer; }
+
+  .doc-container {
+    max-width: 1060px;
+    margin: 0 auto;
+  }
+
+  /* Hero Header */
+  .doc-header {
+    border-bottom: 1px solid var(--border-hair);
+    padding-bottom: 26px;
+    margin-bottom: 36px;
+  }
+  .pill-row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-bottom: 14px;
+  }
+  .pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    padding: 2px 9px;
+    border-radius: 3px;
+    font-family: var(--font-mono);
+    font-size: 11px;
+    font-weight: 500;
+    border: 1px solid var(--border-strong);
+    background: var(--bg-panel-elev);
+    color: var(--text-secondary);
+    white-space: nowrap;
+  }
+  .pill-blue { color: var(--accent-blue); border-color: var(--accent-blue); background: var(--accent-blue-bg); }
+  .pill-sage { color: var(--accent-sage); border-color: var(--accent-sage); background: var(--accent-sage-bg); }
+  .pill-amber { color: var(--accent-amber); border-color: var(--accent-amber); background: var(--accent-amber-bg); }
+  .pill-terra { color: var(--accent-terra); border-color: var(--accent-terra); background: var(--accent-terra-bg); }
+  .pill-violet { color: var(--accent-violet); border-color: var(--accent-violet); background: var(--accent-violet-bg); }
+
+  h1.doc-title {
+    font-size: 32px;
+    font-weight: 700;
+    line-height: 1.2;
+    letter-spacing: -0.025em;
+    color: var(--text-heading);
+    margin: 0 0 12px;
+  }
+  .doc-subtitle {
+    font-size: 16.5px;
+    color: var(--text-secondary);
+    margin: 0 0 22px;
+    max-width: 74ch;
+  }
+  .journey-strip {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+    gap: 1px;
+    background: var(--border-hair);
+    border: 1px solid var(--border-hair);
+    border-radius: var(--radius-md);
+    overflow: hidden;
+  }
+  .journey-cell {
+    background: var(--bg-panel);
+    padding: 10px 13px;
+  }
+  .journey-cell-label {
+    font-family: var(--font-mono);
+    font-size: 10px;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    color: var(--text-dim);
+    margin-bottom: 3px;
+  }
+  .journey-cell-value {
+    font-family: var(--font-mono);
+    font-size: 12.5px;
+    color: var(--text-heading);
+    font-weight: 500;
+  }
+
+  /* Sections / Acts */
+  section.act {
+    padding-top: 10px;
+    margin-bottom: 58px;
+    scroll-margin-top: 76px;
+  }
+  .act-header {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    border-bottom: 1px solid var(--border-hair);
+    padding-bottom: 10px;
+    margin-bottom: 20px;
+  }
+  .act-heading-wrap {
+    display: flex;
+    align-items: baseline;
+    gap: 12px;
+  }
+  .act-badge {
+    font-family: var(--font-mono);
+    font-size: 11px;
+    font-weight: 600;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--accent-blue);
+    background: var(--accent-blue-bg);
+    border: 1px solid var(--accent-blue);
+    padding: 2px 7px;
+    border-radius: 3px;
+    white-space: nowrap;
+    flex-shrink: 0;
+  }
+  h2.act-title {
+    font-size: 22px;
+    font-weight: 650;
+    letter-spacing: -0.015em;
+    color: var(--text-heading);
+    margin: 0;
+  }
+  h3 {
+    font-size: 16px;
+    font-weight: 600;
+    color: var(--text-heading);
+    margin: 24px 0 10px;
+  }
+  p { margin: 0 0 14px; }
+  ul, ol { margin: 0 0 16px; padding-left: 22px; }
+  li { margin-bottom: 5px; }
+
+  .complete-toggle {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    font-family: var(--font-mono);
+    font-size: 11px;
+    padding: 5px 10px;
+    border-radius: var(--radius-sm);
+    border: 1px solid var(--border-strong);
+    background: var(--bg-panel-elev);
+    color: var(--text-secondary);
+    cursor: pointer;
+    user-select: none;
+    transition: all 0.12s;
+  }
+  .complete-toggle:hover { border-color: var(--accent-sage); color: var(--text-heading); }
+  .complete-toggle.done {
+    background: var(--accent-sage-bg);
+    border-color: var(--accent-sage);
+    color: var(--accent-sage-bright);
+  }
+
+  /* Grids & Cards */
+  .grid-2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; margin: 16px 0 22px; }
+  .grid-3 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; margin: 16px 0 22px; }
+  .grid-4 { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; margin: 16px 0 22px; }
+  .card {
+    background: var(--bg-panel);
+    border: 1px solid var(--border-hair);
+    border-radius: var(--radius-md);
+    padding: 15px 17px;
+    box-shadow: var(--shadow-sm);
+  }
+  .card-kicker {
+    font-family: var(--font-mono);
+    font-size: 10px;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    color: var(--text-dim);
+    margin-bottom: 4px;
+  }
+  .card h4 {
+    margin: 0 0 6px;
+    font-size: 14.5px;
+    font-weight: 600;
+    color: var(--text-heading);
+  }
+  .card p { font-size: 13.5px; color: var(--text-secondary); margin: 0; }
+  .card.accent-blue { border-top: 2px solid var(--accent-blue); }
+  .card.accent-sage { border-top: 2px solid var(--accent-sage); }
+  .card.accent-amber { border-top: 2px solid var(--accent-amber); }
+  .card.accent-terra { border-top: 2px solid var(--accent-terra); }
+
+  /* Callouts */
+  .callout {
+    border: 1px solid var(--border-hair);
+    border-left: 3px solid var(--accent-blue);
+    background: var(--bg-panel);
+    border-radius: var(--radius-md);
+    padding: 13px 16px;
+    margin: 16px 0 20px;
+    font-size: 13.8px;
+  }
+  .callout.warn { border-left-color: var(--accent-amber); background: var(--accent-amber-bg); }
+  .callout.danger { border-left-color: var(--accent-terra); background: var(--accent-terra-bg); }
+  .callout.good { border-left-color: var(--accent-sage); background: var(--accent-sage-bg); }
+  .callout-title {
+    font-family: var(--font-mono);
+    font-size: 11px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.07em;
+    margin-bottom: 4px;
+    color: var(--text-heading);
+  }
+  .callout p:last-child { margin-bottom: 0; }
+
+  /* Code Blocks */
+  .code-block {
+    background: var(--bg-code);
+    border: 1px solid var(--border-hair);
+    border-radius: var(--radius-md);
+    margin: 12px 0 18px;
+    overflow: hidden;
+  }
+  .code-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    padding: 7px 12px;
+    background: var(--bg-panel-elev);
+    border-bottom: 1px solid var(--border-hair);
+    font-family: var(--font-mono);
+    font-size: 11px;
+    color: var(--text-secondary);
+  }
+  .code-body {
+    padding: 12px 14px;
+    overflow-x: auto;
+  }
+  .copy-btn {
+    font-family: var(--font-mono);
+    font-size: 10.5px;
+    padding: 2px 8px;
+    border-radius: 3px;
+    border: 1px solid var(--border-strong);
+    background: var(--bg-panel);
+    color: var(--text-secondary);
+    cursor: pointer;
+  }
+  .copy-btn:hover { border-color: var(--accent-blue); color: var(--text-heading); }
+  .copy-btn.copied {
+    border-color: var(--accent-sage);
+    color: var(--accent-sage-bright);
+    background: var(--accent-sage-bg);
+  }
+
+  /* Stepper */
+  .step-list {
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+    margin: 14px 0 22px;
+  }
+  .step-item {
+    display: grid;
+    grid-template-columns: 34px 1fr;
+    gap: 14px;
+    align-items: start;
+  }
+  .step-num {
+    width: 34px;
+    height: 34px;
+    border-radius: 50%;
+    background: var(--bg-panel-elev);
+    border: 1px solid var(--accent-blue);
+    color: var(--accent-blue-bright);
+    font-family: var(--font-mono);
+    font-size: 13px;
+    font-weight: 700;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    margin-top: 2px;
+  }
+  .step-body h4 {
+    margin: 2px 0 6px;
+    font-size: 15px;
+    color: var(--text-heading);
+  }
+  .step-body > p { font-size: 14px; color: var(--text-secondary); margin-bottom: 8px; }
+  .step-body .code-block { margin: 8px 0 4px; }
+
+  /* Diagram Frames */
+  .diagram-frame {
+    background: var(--bg-panel);
+    border: 1px solid var(--border-hair);
+    border-radius: var(--radius-lg);
+    padding: 16px;
+    margin: 18px 0 24px;
+    overflow-x: auto;
+  }
+  .diagram-caption {
+    font-family: var(--font-mono);
+    font-size: 11px;
+    color: var(--text-dim);
+    margin-top: 10px;
+    text-align: center;
+  }
+
+  /* Interactive Panels */
+  .widget {
+    background: var(--bg-panel);
+    border: 1px solid var(--border-strong);
+    border-radius: var(--radius-lg);
+    padding: 18px;
+    margin: 20px 0 26px;
+    box-shadow: var(--shadow-sm);
+  }
+  .widget-head {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    align-items: center;
+    gap: 10px;
+    border-bottom: 1px solid var(--border-hair);
+    padding-bottom: 10px;
+    margin-bottom: 14px;
+  }
+  .widget-title {
+    font-family: var(--font-mono);
+    font-size: 12px;
+    font-weight: 700;
+    letter-spacing: 0.05em;
+    text-transform: uppercase;
+    color: var(--text-heading);
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .widget-sub {
+    font-size: 13px;
+    color: var(--text-secondary);
+    margin: 0 0 14px;
+  }
+
+  /* File Tree Explorer */
+  .explorer-grid {
+    display: grid;
+    grid-template-columns: minmax(250px, 1fr) minmax(300px, 1.35fr);
+    gap: 16px;
+  }
+  .tree-pane {
+    background: var(--bg-code);
+    border: 1px solid var(--border-hair);
+    border-radius: var(--radius-md);
+    padding: 10px;
+    font-family: var(--font-mono);
+    font-size: 12px;
+  }
+  .tree-btn {
+    width: 100%;
+    text-align: left;
+    border: 1px solid transparent;
+    background: transparent;
+    color: var(--text-secondary);
+    font-family: var(--font-mono);
+    font-size: 12px;
+    padding: 5px 8px;
+    border-radius: 3px;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+  }
+  .tree-btn:hover { background: var(--bg-hover); color: var(--text-heading); }
+  .tree-btn.active {
+    background: var(--accent-blue-bg);
+    border-color: var(--accent-blue);
+    color: var(--text-heading);
+    font-weight: 600;
+  }
+  .tree-indent-1 { padding-left: 20px; }
+  .tree-indent-2 { padding-left: 36px; }
+  .tree-indent-3 { padding-left: 50px; }
+  .tree-tag {
+    font-size: 9.5px;
+    padding: 1px 5px;
+    border-radius: 3px;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    flex-shrink: 0;
+  }
+  .tag-truth { background: var(--accent-sage-bg); color: var(--accent-sage); }
+  .tag-derived { background: var(--accent-amber-bg); color: var(--accent-amber); }
+  .tag-isolated { background: var(--accent-violet-bg); color: var(--accent-violet); }
+  .tag-config { background: var(--accent-blue-bg); color: var(--accent-blue); }
+
+  .detail-pane {
+    background: var(--bg-panel-elev);
+    border: 1px solid var(--border-hair);
+    border-radius: var(--radius-md);
+    padding: 16px;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+  .detail-path {
+    font-family: var(--font-mono);
+    font-size: 13px;
+    font-weight: 700;
+    color: var(--text-heading);
+    word-break: break-all;
+  }
+  .detail-kv {
+    display: grid;
+    grid-template-columns: 118px 1fr;
+    gap: 6px 10px;
+    font-size: 12.8px;
+  }
+  .detail-k { font-family: var(--font-mono); font-size: 11px; color: var(--text-dim); }
+  .detail-v { color: var(--text-primary); }
+
+  /* Hash Simulator */
+  .sim-grid {
+    display: grid;
+    grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr);
+    gap: 16px;
+  }
+  .sim-grid > *,
+  .explorer-grid > *,
+  .step-body,
+  .grid-2 > *,
+  .grid-3 > *,
+  .grid-4 > * {
+    min-width: 0;
+  }
+  .sim-field { margin-bottom: 10px; }
+  .sim-field label {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    font-family: var(--font-mono);
+    font-size: 11px;
+    color: var(--text-secondary);
+    margin-bottom: 4px;
+  }
+  .sim-input, .sim-textarea {
+    width: 100%;
+    font-family: var(--font-mono);
+    font-size: 12px;
+    padding: 7px 9px;
+    border-radius: var(--radius-sm);
+    border: 1px solid var(--border-strong);
+    background: var(--bg-code);
+    color: var(--text-heading);
+  }
+  .sim-textarea { resize: vertical; min-height: 102px; line-height: 1.5; }
+  .sim-input:focus, .sim-textarea:focus { outline: none; border-color: var(--accent-blue); }
+  .hash-box {
+    background: var(--bg-code);
+    border: 1px solid var(--border-hair);
+    border-radius: var(--radius-md);
+    padding: 12px;
+    margin-bottom: 12px;
+    font-family: var(--font-mono);
+    font-size: 11.5px;
+    word-break: break-all;
+  }
+  .hash-row { margin-bottom: 8px; }
+  .hash-row:last-child { margin-bottom: 0; }
+  .hash-label { font-size: 10px; text-transform: uppercase; letter-spacing: 0.06em; color: var(--text-dim); display: block; margin-bottom: 2px; }
+  .hash-val.match { color: var(--accent-sage-bright); }
+  .hash-val.drift { color: var(--accent-terra-bright); }
+  .edge-status {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    padding: 10px 12px;
+    border-radius: var(--radius-md);
+    border: 1px solid var(--border-hair);
+    background: var(--bg-panel-elev);
+    margin-bottom: 12px;
+    font-family: var(--font-mono);
+    font-size: 11.5px;
+  }
+  .edge-status.valid { border-color: var(--accent-sage); background: var(--accent-sage-bg); }
+  .edge-status.suspect { border-color: var(--accent-terra); background: var(--accent-terra-bg); }
+  .preset-row { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 12px; }
+
+  /* Tabs */
+  .tab-bar {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    border-bottom: 1px solid var(--border-hair);
+    padding-bottom: 10px;
+    margin-bottom: 14px;
+  }
+  .tab-btn {
+    font-family: var(--font-mono);
+    font-size: 11.5px;
+    padding: 5px 11px;
+    border-radius: var(--radius-sm);
+    border: 1px solid var(--border-strong);
+    background: var(--bg-panel-elev);
+    color: var(--text-secondary);
+    cursor: pointer;
+  }
+  .tab-btn:hover { color: var(--text-heading); }
+  .tab-btn.active {
+    background: var(--accent-blue-bg);
+    border-color: var(--accent-blue);
+    color: var(--accent-blue-bright);
+    font-weight: 600;
+  }
+  .tab-panel { display: none; }
+  .tab-panel.active { display: block; }
+
+  /* Sandbox */
+  .sandbox-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 12px; }
+  .sandbox-output {
+    background: var(--bg-code);
+    border: 1px solid var(--border-hair);
+    border-radius: var(--radius-md);
+    padding: 14px;
+    font-family: var(--font-mono);
+    font-size: 12px;
+    line-height: 1.5;
+    overflow-x: auto;
+  }
+  .sandbox-output pre {
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+  }
+  .sandbox-verdict {
+    display: inline-block;
+    padding: 2px 8px;
+    border-radius: 3px;
+    font-size: 11px;
+    font-weight: 700;
+    margin-bottom: 8px;
+  }
+  .verdict-ok { background: var(--accent-sage-bg); color: var(--accent-sage-bright); border: 1px solid var(--accent-sage); }
+  .verdict-fail { background: var(--accent-terra-bg); color: var(--accent-terra-bright); border: 1px solid var(--accent-terra); }
+  .verdict-warn { background: var(--accent-amber-bg); color: var(--accent-amber-bright); border: 1px solid var(--accent-amber); }
+
+  /* Tables & Filters */
+  .filter-bar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+    margin-bottom: 12px;
+  }
+  .filter-input {
+    font-family: var(--font-mono);
+    font-size: 12px;
+    padding: 5px 10px;
+    border-radius: var(--radius-sm);
+    border: 1px solid var(--border-strong);
+    background: var(--bg-code);
+    color: var(--text-heading);
+    min-width: 210px;
+    margin-left: auto;
+  }
+  .table-wrap {
+    overflow-x: auto;
+    border: 1px solid var(--border-hair);
+    border-radius: var(--radius-md);
+    margin-bottom: 18px;
+  }
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 13px;
+    background: var(--bg-panel);
+  }
+  th, td {
+    text-align: left;
+    padding: 9px 11px;
+    border-bottom: 1px solid var(--border-hair);
+    vertical-align: top;
+  }
+  th {
+    font-family: var(--font-mono);
+    font-size: 10.5px;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    color: var(--text-dim);
+    background: var(--bg-panel-elev);
+    white-space: nowrap;
+  }
+  tr:last-child td { border-bottom: none; }
+  tbody tr:hover td { background: var(--bg-hover); }
+  td code { font-size: 11.8px; }
+
+  /* Glossary */
+  .glossary-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+    gap: 12px;
+  }
+  .glossary-item {
+    background: var(--bg-panel);
+    border: 1px solid var(--border-hair);
+    border-radius: var(--radius-md);
+    padding: 12px 14px;
+  }
+  .glossary-term {
+    font-family: var(--font-mono);
+    font-size: 12.5px;
+    font-weight: 700;
+    color: var(--accent-blue-bright);
+    margin-bottom: 4px;
+  }
+  .glossary-def { font-size: 13px; color: var(--text-secondary); margin: 0; }
+
+  .next-act-bar {
+    display: flex;
+    justify-content: flex-end;
+    margin-top: 18px;
+  }
+
+  /* Responsive */
+  @media (max-width: 980px) {
+    .grid-4 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .grid-3 { grid-template-columns: 1fr; }
+    .explorer-grid, .sim-grid { grid-template-columns: 1fr; }
+  }
+  @media (max-width: 840px) {
+    .mobile-bar { display: flex; }
+    .sidebar { transform: translateX(-100%); }
+    .sidebar.open { transform: translateX(0); }
+    .sidebar-backdrop.open { display: block; }
+    .main-content { margin-left: 0; padding: 0 18px 72px; }
+    .customizer-bar { margin: 0 -18px 22px; padding: 10px 18px; }
+    .grid-2, .grid-4 { grid-template-columns: 1fr; }
+    .filter-input { margin-left: 0; width: 100%; }
+  }
+
+  /* Print */
+  @media print {
+    .sidebar, .mobile-bar, .customizer-bar, .copy-btn, .complete-toggle, .next-act-bar, .preset-row, .sandbox-actions { display: none !important; }
+    .main-content { margin-left: 0; padding: 0; }
+    body, html { background: #fff !important; color: #111 !important; }
+    .card, .widget, .code-block, .table-wrap, .callout { break-inside: avoid; }
+    section.act { margin-bottom: 28px; }
+  }
+</style>
+</head>
+<body>
+
+<div class="mobile-bar">
+  <button class="btn btn-sm" id="mobileMenuBtn" type="button">Menu</button>
+  <span class="mobile-bar-title">doctree Operational User Guide</span>
+  <button class="btn btn-sm" id="mobileThemeBtn" type="button">Theme</button>
+</div>
+<div class="sidebar-backdrop" id="sidebarBackdrop"></div>
+
+<div class="app-shell">
+  <aside class="sidebar" id="sidebar">
+    <div class="sidebar-brand">
+      <div class="sidebar-kicker">doctree · Operational Guide</div>
+      <p class="sidebar-title">Adopting &amp; Running Git-Backed Specifications</p>
+    </div>
+
+    <div class="progress-card">
+      <div class="progress-row">
+        <span id="progressText">0 / 7 Acts done</span>
+        <button type="button" id="resetProgressBtn">Reset</button>
+      </div>
+      <div class="progress-track">
+        <div class="progress-fill" id="progressFill"></div>
+      </div>
+    </div>
+
+    <div class="toc-label">First-Time Walkthrough</div>
+    <ul class="toc-list" id="tocList">
+      <li><a class="toc-link" href="#act-0" data-act="act-0"><span class="toc-num">00</span><span>Mental Model</span><span class="toc-check">✓</span></a></li>
+      <li><a class="toc-link" href="#act-1" data-act="act-1"><span class="toc-num">01</span><span>Quick Preview</span><span class="toc-check">✓</span></a></li>
+      <li><a class="toc-link" href="#act-2" data-act="act-2"><span class="toc-num">02</span><span>Adopt &amp; Author</span><span class="toc-check">✓</span></a></li>
+      <li><a class="toc-link" href="#act-3" data-act="act-3"><span class="toc-num">03</span><span>Impact &amp; Hashes</span><span class="toc-check">✓</span></a></li>
+      <li><a class="toc-link" href="#act-4" data-act="act-4"><span class="toc-num">04</span><span>AI Agents &amp; MCP</span><span class="toc-check">✓</span></a></li>
+      <li><a class="toc-link" href="#act-5" data-act="act-5"><span class="toc-num">05</span><span>Governance &amp; CI</span><span class="toc-check">✓</span></a></li>
+      <li><a class="toc-link" href="#act-6" data-act="act-6"><span class="toc-num">06</span><span>Day-2 Ops &amp; Fixes</span><span class="toc-check">✓</span></a></li>
+      <li><a class="toc-link" href="#appendix"><span class="toc-num">AP</span><span>Reference &amp; Glossary</span></a></li>
+    </ul>
+
+    <div class="sidebar-footer">
+      <button class="btn" id="themeBtn" type="button">Light / Dark</button>
+      <button class="btn" id="printBtn" type="button">Print / PDF</button>
+      <div class="sidebar-note">100% offline · zero external assets</div>
+    </div>
+  </aside>
+
+  <main class="main-content">
+    <div class="customizer-bar" role="region" aria-label="Command customizer">
+      <div class="customizer-group">
+        <span class="customizer-label">Run via</span>
+        <div class="segmented" id="binModeGroup">
+          <button type="button" data-bin="cargo" class="active">cargo run</button>
+          <button type="button" data-bin="installed">doctree</button>
+        </div>
+      </div>
+      <div class="customizer-group">
+        <label class="customizer-label" for="repoRootInput">Your Repo</label>
+        <input class="customizer-input" id="repoRootInput" type="text" value="/abs/path/to/my-repo" spellcheck="false" />
+      </div>
+      <label class="customizer-toggle" title="Needed in dev containers built before the /usr/local/cargo/registry permission fix">
+        <input type="checkbox" id="cargoHomeToggle" />
+        <span>Prefix <code>CARGO_HOME</code></span>
+      </label>
+    </div>
+
+    <div class="doc-container">
+      <header class="doc-header">
+        <div class="pill-row">
+          <span class="pill pill-blue">REPO ADOPTER GUIDE</span>
+          <span class="pill pill-sage">OFFLINE INTERACTIVE</span>
+          <span class="pill">SPEC-REQ-ARCH-001 PROTOTYPE (PHASES 1–3)</span>
+          <span class="pill pill-amber">~15 MIN WALKTHROUGH</span>
+        </div>
+        <h1 class="doc-title">How to Adopt &amp; Operate <code>doctree</code></h1>
+        <p class="doc-subtitle">
+          A hands-on operational guide taking you from zero to a working, CI-enforced, AI-safe specification workflow in your own Git repository — previewing on the bundled <code>examples/vision/</code> corpus, then adopting <code>doctree</code> step by step.
+        </p>
+        <div class="journey-strip">
+          <div class="journey-cell">
+            <div class="journey-cell-label">Source of Truth</div>
+            <div class="journey-cell-value">Git-backed TOML items</div>
+          </div>
+          <div class="journey-cell">
+            <div class="journey-cell-label">Read Model</div>
+            <div class="journey-cell-value">Disposable SQLite + FTS5</div>
+          </div>
+          <div class="journey-cell">
+            <div class="journey-cell-label">AI Surface</div>
+            <div class="journey-cell-value">12 read · 7 worktree write</div>
+          </div>
+          <div class="journey-cell">
+            <div class="journey-cell-label">Human Gate</div>
+            <div class="journey-cell-value">CLI ratify + CI + CODEOWNERS</div>
+          </div>
+        </div>
+      </header>
+
+      <!-- ================================================================== -->
+      <!-- ACT 0: MENTAL MODEL                                                 -->
+      <!-- ================================================================== -->
+      <section class="act" id="act-0">
+        <div class="act-header">
+          <div class="act-heading-wrap">
+            <span class="act-badge">Act 00</span>
+            <h2 class="act-title">Mental Model: Why Isn’t This Just Markdown?</h2>
+          </div>
+          <button type="button" class="complete-toggle" data-complete="act-0">Mark complete</button>
+        </div>
+
+        <p>
+          Long-lived Markdown specs work until three things happen at once: <strong>prose edits silently break linked tests</strong>, <strong>two branches rewrite the same heading and fight over line numbers</strong>, and <strong>an AI agent edits a requirement and accidentally marks it “approved”</strong>.
+        </p>
+        <p>
+          <code>doctree</code> solves those problems without introducing a hosted database or locking your team into a proprietary SaaS tool. Everything normative stays inside Git as plain, schema-validated TOML files — one atomic claim per file — surrounded by three derived or governed layers.
+        </p>
+
+        <div class="diagram-frame">
+          <svg viewBox="0 0 920 265" width="100%" role="img" aria-label="Four-layer doctree operational model">
+            <defs>
+              <marker id="arrowBlue" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+                <path d="M 0 1 L 10 5 L 0 9 z" fill="currentColor" style="color:var(--accent-blue)" />
+              </marker>
+              <marker id="arrowSage" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+                <path d="M 0 1 L 10 5 L 0 9 z" fill="currentColor" style="color:var(--accent-sage)" />
+              </marker>
+              <marker id="arrowAmber" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+                <path d="M 0 1 L 10 5 L 0 9 z" fill="currentColor" style="color:var(--accent-amber)" />
+              </marker>
+            </defs>
+
+            <!-- Layer 1: Git TOML -->
+            <rect x="20" y="75" width="235" height="120" rx="8" fill="var(--accent-sage-bg)" stroke="var(--accent-sage)" stroke-width="1.6" />
+            <text x="36" y="100" fill="var(--accent-sage)" font-family="ui-monospace,monospace" font-size="10.5" font-weight="700">LAYER 1 · SOURCE OF TRUTH</text>
+            <text x="36" y="122" fill="var(--text-heading)" font-family="system-ui,sans-serif" font-size="14" font-weight="700">Git-Backed TOML Files</text>
+            <text x="36" y="143" fill="var(--text-secondary)" font-family="ui-monospace,monospace" font-size="11">doctree.toml</text>
+            <text x="36" y="160" fill="var(--text-secondary)" font-family="ui-monospace,monospace" font-size="11">docs/&lt;slug&gt;/outline.toml</text>
+            <text x="36" y="177" fill="var(--text-secondary)" font-family="ui-monospace,monospace" font-size="11">items/7K/PV-7K2M9P4X.toml</text>
+
+            <!-- Layer 2: Derived SQLite -->
+            <rect x="330" y="20" width="245" height="96" rx="8" fill="var(--accent-amber-bg)" stroke="var(--accent-amber)" stroke-width="1.4" stroke-dasharray="5,3" />
+            <text x="346" y="43" fill="var(--accent-amber)" font-family="ui-monospace,monospace" font-size="10.5" font-weight="700">LAYER 2 · DISPOSABLE INDEX</text>
+            <text x="346" y="64" fill="var(--text-heading)" font-family="system-ui,sans-serif" font-size="13.5" font-weight="700">SQLite + FTS5 + CTEs</text>
+            <text x="346" y="84" fill="var(--text-secondary)" font-family="ui-monospace,monospace" font-size="11">.cache/doctree.db (gitignored)</text>
+            <text x="346" y="101" fill="var(--text-dim)" font-family="system-ui,sans-serif" font-size="11">Delete anytime → index --rebuild</text>
+
+            <!-- Layer 3: Compiled Docs -->
+            <rect x="330" y="148" width="245" height="96" rx="8" fill="var(--accent-blue-bg)" stroke="var(--accent-blue)" stroke-width="1.4" />
+            <text x="346" y="171" fill="var(--accent-blue)" font-family="ui-monospace,monospace" font-size="10.5" font-weight="700">LAYER 3 · COMPILED OUTPUT</text>
+            <text x="346" y="192" fill="var(--text-heading)" font-family="system-ui,sans-serif" font-size="13.5" font-weight="700">Deterministic MD &amp; HTML</text>
+            <text x="346" y="212" fill="var(--text-secondary)" font-family="ui-monospace,monospace" font-size="11">generated/&lt;slug&gt;.{md,html}</text>
+            <text x="346" y="229" fill="var(--text-dim)" font-family="system-ui,sans-serif" font-size="11">Drift-checked in CI via render --check</text>
+
+            <!-- Layer 4: Governance Surfaces -->
+            <rect x="650" y="20" width="250" height="96" rx="8" fill="var(--accent-violet-bg)" stroke="var(--accent-violet)" stroke-width="1.4" />
+            <text x="666" y="43" fill="var(--accent-violet)" font-family="ui-monospace,monospace" font-size="10.5" font-weight="700">AI AGENT SURFACE (MCP)</text>
+            <text x="666" y="64" fill="var(--text-heading)" font-family="system-ui,sans-serif" font-size="13.5" font-weight="700">doctree-mcp (stdio)</text>
+            <text x="666" y="84" fill="var(--text-secondary)" font-family="ui-monospace,monospace" font-size="11">12 read + 7 worktree write</text>
+            <text x="666" y="101" fill="var(--text-dim)" font-family="system-ui,sans-serif" font-size="11">Branches: doctree-agent/&lt;session&gt;</text>
+
+            <rect x="650" y="148" width="250" height="96" rx="8" fill="var(--accent-terra-bg)" stroke="var(--accent-terra)" stroke-width="1.4" />
+            <text x="666" y="171" fill="var(--accent-terra)" font-family="ui-monospace,monospace" font-size="10.5" font-weight="700">HUMAN &amp; CI GATE (CLI)</text>
+            <text x="666" y="192" fill="var(--text-heading)" font-family="system-ui,sans-serif" font-size="13.5" font-weight="700">doctree CLI + Actions</text>
+            <text x="666" y="212" fill="var(--text-secondary)" font-family="ui-monospace,monospace" font-size="11">ratify · approve-link</text>
+            <text x="666" y="229" fill="var(--text-dim)" font-family="system-ui,sans-serif" font-size="11">check-ratification + CODEOWNERS</text>
+
+            <!-- Connectors -->
+            <path d="M 255 110 C 292 110, 292 68, 328 68" fill="none" stroke="var(--accent-amber)" stroke-width="1.8" marker-end="url(#arrowAmber)" />
+            <path d="M 255 158 C 292 158, 292 196, 328 196" fill="none" stroke="var(--accent-blue)" stroke-width="1.8" marker-end="url(#arrowBlue)" />
+            <path d="M 575 68 L 648 68" fill="none" stroke="var(--accent-blue)" stroke-width="1.8" marker-end="url(#arrowBlue)" />
+            <path d="M 575 196 L 648 196" fill="none" stroke="var(--accent-sage)" stroke-width="1.8" marker-end="url(#arrowSage)" />
+            <path d="M 775 116 L 775 146" fill="none" stroke="var(--accent-sage)" stroke-width="1.5" stroke-dasharray="4,3" marker-end="url(#arrowSage)" />
+            <text x="784" y="135" fill="var(--text-dim)" font-family="ui-monospace,monospace" font-size="9.5">PR / Human Review</text>
+          </svg>
+          <div class="diagram-caption">Git TOML is always authoritative. Everything else is either derived from it or proposes changes through a gated review boundary.</div>
+        </div>
+
+        <div class="grid-4">
+          <div class="card accent-blue">
+            <div class="card-kicker">Role 1</div>
+            <h4>Author</h4>
+            <p>Creates atomic items (<code>doctree new</code>), organizes sections in <code>outline.toml</code>, runs <code>fmt</code>, <code>render</code>, and <code>validate</code>.</p>
+          </div>
+          <div class="card accent-sage">
+            <div class="card-kicker">Role 2</div>
+            <h4>Human Reviewer</h4>
+            <p>Reviews diffs and is the <em>only</em> actor allowed to run <code>doctree ratify</code> and <code>doctree approve-link</code> to advance sign-off hashes.</p>
+          </div>
+          <div class="card accent-amber">
+            <div class="card-kicker">Role 3</div>
+            <h4>AI Agent (MCP)</h4>
+            <p>Queries the index freely. In read-write mode, proposes edits inside isolated Git worktrees without touching <code>main</code> or ratification fields.</p>
+          </div>
+          <div class="card accent-terra">
+            <div class="card-kicker">Role 4</div>
+            <h4>CI / Maintainer</h4>
+            <p>Enforces formatting, strict schema/coverage validation, rendered-output drift checks, and <code>check-ratification</code> on every pull request.</p>
+          </div>
+        </div>
+
+        <div class="callout">
+          <div class="callout-title">How to read this guide</div>
+          <p>
+            If you are adopting <code>doctree</code> for your own repository, take 5 minutes in <strong>Act 01</strong> to poke the bundled <code>examples/vision/</code> workspace without changing a file. Then follow <strong>Acts 02–05</strong> using the <strong>Your Repo</strong> path in the toolbar above — every command updates automatically for copy-paste.
+          </p>
+        </div>
+
+        <div class="next-act-bar">
+          <a class="btn btn-primary" href="#act-1">Next: Act 01 — Quick Preview →</a>
+        </div>
+      </section>
+
+      <!-- ================================================================== -->
+      <!-- ACT 1: QUICK PREVIEW (examples/vision/)                             -->
+      <!-- ================================================================== -->
+      <section class="act" id="act-1">
+        <div class="act-header">
+          <div class="act-heading-wrap">
+            <span class="act-badge">Act 01</span>
+            <h2 class="act-title">First 5 Minutes: Preview <code>examples/vision/</code> Read-Only</h2>
+          </div>
+          <button type="button" class="complete-toggle" data-complete="act-1">Mark complete</button>
+        </div>
+
+        <p>
+          Before initializing your own repository, run the core loop against the bundled fixture workspace at <code>examples/vision/</code>. None of the commands below modify any tracked TOML source files.
+        </p>
+
+        <div class="step-list">
+          <div class="step-item">
+            <div class="step-num">1</div>
+            <div class="step-body">
+              <h4>Build both binaries (<code>doctree</code> and <code>doctree-mcp</code>)</h4>
+              <p>Requires a stable Rust toolchain (see <code>rust-toolchain.toml</code>). Optionally install them on your <code>PATH</code> if you plan to use <code>doctree</code> across multiple repositories.</p>
+              <div class="code-block">
+                <div class="code-head"><span>bash · build (from doctree repo root)</span><button type="button" class="copy-btn">Copy</button></div>
+                <div class="code-body"><pre><code data-cmd-template>{CARGO_ENV}cargo build --workspace
+# Optional: install globally so you can switch the top bar to `doctree`
+{CARGO_ENV}cargo install --path crates/doctree-cli
+{CARGO_ENV}cargo install --path crates/doctree-mcp</code></pre></div>
+              </div>
+            </div>
+          </div>
+
+          <div class="step-item">
+            <div class="step-num">2</div>
+            <div class="step-body">
+              <h4>Verify formatting, strict validation, and rendered artifacts</h4>
+              <p>These three read-only checks mirror what CI runs on every pull request.</p>
+              <div class="code-block">
+                <div class="code-head"><span>bash · check examples/vision</span><button type="button" class="copy-btn">Copy</button></div>
+                <div class="code-body"><pre><code data-cmd-template>{BIN} --root examples/vision fmt --check
+{BIN} --root examples/vision validate --strict --check-coverage
+{BIN} --root examples/vision render --check</code></pre></div>
+              </div>
+            </div>
+          </div>
+
+          <div class="step-item">
+            <div class="step-num">3</div>
+            <div class="step-body">
+              <h4>Build the disposable index and ask real questions</h4>
+              <p><code>index --rebuild</code> builds <code>.cache/doctree.db</code> atomically via temp file + rename swap. Try search, coverage, suspect links, and a semantic Git diff.</p>
+              <div class="code-block">
+                <div class="code-head"><span>bash · index &amp; query</span><button type="button" class="copy-btn">Copy</button></div>
+                <div class="code-body"><pre><code data-cmd-template>{BIN} --root examples/vision index --rebuild
+{BIN} --root examples/vision search homeostasis
+{BIN} --root examples/vision coverage
+{BIN} --root examples/vision suspect
+{BIN} --root examples/vision diff HEAD~1..HEAD</code></pre></div>
+              </div>
+              <p style="font-size:13px; color:var(--text-dim);">Tip: append <code>--json</code> to any command above for machine-readable output suitable for scripts or jq.</p>
+            </div>
+          </div>
+
+          <div class="step-item">
+            <div class="step-num">4</div>
+            <div class="step-body">
+              <h4>Open the compiled standalone HTML artifact</h4>
+              <p>Open <code>examples/vision/generated/vision.html</code> in your browser to see what <code>doctree render</code> compiles directly from the TOML items and <code>outline.toml</code>.</p>
+            </div>
+          </div>
+        </div>
+
+        <!-- Interactive Widget #1: Workspace File-Tree Explorer -->
+        <div class="widget" id="fileExplorerWidget">
+          <div class="widget-head">
+            <div class="widget-title">Interactive Workspace File-Tree Explorer</div>
+            <span class="pill">Click any file or folder</span>
+          </div>
+          <p class="widget-sub">
+            Every file in a <code>doctree</code> workspace has one clear owner and Git status. Click around <code>examples/vision/</code> to see what you commit, what you ignore, and what each tool touches.
+          </p>
+          <div class="explorer-grid">
+            <div class="tree-pane" id="fileTreePane" role="tree" aria-label="Workspace file tree">
+              <button type="button" class="tree-btn active" data-file="doctree.toml"><span>doctree.toml</span><span class="tree-tag tag-config">config</span></button>
+              <button type="button" class="tree-btn" data-file=".doctree/schemas/"><span>.doctree/schemas/</span><span class="tree-tag tag-config">schemas</span></button>
+              <button type="button" class="tree-btn tree-indent-1" data-file=".doctree/schemas/ext/"><span>ext/{hardware,verification}.schema.json</span><span class="tree-tag tag-config">ext</span></button>
+              <button type="button" class="tree-btn" data-file="docs/vision/doc.toml"><span>docs/vision/doc.toml</span><span class="tree-tag tag-truth">truth</span></button>
+              <button type="button" class="tree-btn" data-file="docs/vision/outline.toml"><span>docs/vision/outline.toml</span><span class="tree-tag tag-truth">truth</span></button>
+              <button type="button" class="tree-btn" data-file="docs/vision/items/7K/PV-7K2M9P4X.toml"><span>docs/vision/items/7K/PV-7K2M9P4X.toml</span><span class="tree-tag tag-truth">truth</span></button>
+              <button type="button" class="tree-btn" data-file="docs/vision/items/1B/PV-1B5C8D2Q.toml"><span>docs/vision/items/1B/PV-1B5C8D2Q.toml</span><span class="tree-tag tag-truth">tombstone</span></button>
+              <button type="button" class="tree-btn" data-file="generated/"><span>generated/vision.{md,html}</span><span class="tree-tag tag-derived">compiled</span></button>
+              <button type="button" class="tree-btn" data-file=".cache/doctree.db"><span>.cache/doctree.db</span><span class="tree-tag tag-derived">disposable</span></button>
+              <button type="button" class="tree-btn" data-file=".worktrees/agent-demo/"><span>.worktrees/agent-demo/</span><span class="tree-tag tag-isolated">mcp</span></button>
+            </div>
+            <div class="detail-pane" id="fileDetailPane">
+              <!-- Populated by JS -->
+            </div>
+          </div>
+        </div>
+
+        <div class="next-act-bar">
+          <a class="btn btn-primary" href="#act-2">Next: Act 02 — Adopt &amp; Author →</a>
+        </div>
+      </section>
+
+      <!-- ================================================================== -->
+      <!-- ACT 2: ADOPT & AUTHOR                                               -->
+      <!-- ================================================================== -->
+      <section class="act" id="act-2">
+        <div class="act-header">
+          <div class="act-heading-wrap">
+            <span class="act-badge">Act 02</span>
+            <h2 class="act-title">Adopt <code>doctree</code> in Your Repo &amp; Author Your First Change</h2>
+          </div>
+          <button type="button" class="complete-toggle" data-complete="act-2">Mark complete</button>
+        </div>
+
+        <p>
+          Ready to set up your own repository? Edit the <strong>Your Repo</strong> path in the sticky toolbar above and walk through scaffolding, configuring, authoring, and organizing your first document.
+        </p>
+
+        <div class="step-list">
+          <div class="step-item">
+            <div class="step-num">1</div>
+            <div class="step-body">
+              <h4>Scaffold the workspace with <code>doctree init</code></h4>
+              <p>Creates <code>doctree.toml</code>, exports the three core JSON Schemas plus starter <code>hardware</code> and <code>verification</code> extension schemas under <code>.doctree/schemas/</code>, and creates <code>docs/&lt;doc-slug&gt;/{doc.toml,outline.toml,items/}</code>. Document prefixes must match <code>^[A-Z][A-Z0-9]{1,5}$</code>.</p>
+              <div class="code-block">
+                <div class="code-head"><span>bash · initialize your repo</span><button type="button" class="copy-btn">Copy</button></div>
+                <div class="code-body"><pre><code data-cmd-template>{BIN} init {REPO} --name &quot;my-product-specs&quot; --doc-slug requirements --prefix REQ
+printf '\n# doctree transient state\n.cache/\n.worktrees/\n' &gt;&gt; {REPO}/.gitignore</code></pre></div>
+              </div>
+              <p style="font-size:13px; color:var(--text-dim);">Note: commit <code>generated/</code> if you want PRs to show rendered diffs and CI to enforce <code>render --check</code> without drift.</p>
+            </div>
+          </div>
+
+          <div class="step-item">
+            <div class="step-num">2</div>
+            <div class="step-body">
+              <h4>Tailor <code>doctree.toml</code> for your team</h4>
+              <p>Before creating dozens of items, review these key sections in the generated <code>doctree.toml</code>:</p>
+              <ul>
+                <li><code>[documents.&lt;slug&gt;]</code> — add more documents (e.g. <code>architecture</code> with prefix <code>ARC</code>, <code>security</code> with <code>SEC</code>) whenever you need separate outlines.</li>
+                <li><code>[links.relations.*]</code> — configure inverse edges, <code>acyclic</code>, <code>propagate_suspect</code>, and <code>allowed_from</code> / <code>allowed_to</code> item kinds.</li>
+                <li><code>[extensions.*]</code> — point to your own JSON Schemas and list which extension fields belong in <code>normative_fields</code> (defaults to <code>[]</code> when omitted).</li>
+                <li><code>[validation]</code> — <code>reject_orphans</code>, <code>reject_cycles</code>, <code>require_verification_for = ["invariant"]</code>, and <code>forbid_links_to_tombstones = true</code>.</li>
+              </ul>
+            </div>
+          </div>
+
+          <div class="step-item">
+            <div class="step-num">3</div>
+            <div class="step-body">
+              <h4>Mint your first atomic item with <code>doctree new</code></h4>
+              <p>
+                Keep each item to <strong>one independently testable claim</strong>. Supported kinds are <code>problem</code>, <code>goal</code>, <code>principle</code>, <code>invariant</code>, <code>requirement</code>, <code>constraint</code>, <code>rationale</code>, <code>decision</code>, <code>verification</code>, and <code>note</code>. Passing <code>--section sec-overview</code> appends the minted ID directly into <code>outline.toml</code>.
+              </p>
+              <div class="code-block">
+                <div class="code-head"><span>bash · create an item &amp; wire into outline</span><button type="button" class="copy-btn">Copy</button></div>
+                <div class="code-body"><pre><code data-cmd-template>{BIN} --root {REPO} --doc requirements new \
+  --kind invariant \
+  --title &quot;Deterministic Replay&quot; \
+  --statement &quot;Re-running the compiler on identical committed TOML inputs MUST produce byte-identical Markdown and HTML outputs.&quot; \
+  --author &quot;@your-handle&quot; \
+  --section sec-overview \
+  --rationale &quot;Prevents noisy diffs and enables strict render --check gates in CI.&quot; \
+  --tag determinism,compiler</code></pre></div>
+              </div>
+              <p style="font-size:13px; color:var(--text-dim);">
+                <strong>Why hierarchy lives in <code>outline.toml</code>:</strong> Item TOML files never store section numbers or parent pointers. You can reorganize a whole document by editing <code>outline.toml</code> without invalidating a single item hash or causing merge conflicts across item files.
+              </p>
+            </div>
+          </div>
+
+          <div class="step-item">
+            <div class="step-num">4</div>
+            <div class="step-body">
+              <h4>Format, hash, render, and validate</h4>
+              <p><code>fmt --update-hashes</code> canonically formats TOML files and updates <code>review.normative_hash</code> <em>without</em> touching human sign-off fields (<code>review.reviewed_hash</code>, <code>ratified_by</code>, <code>ratified_at</code>).</p>
+              <div class="code-block">
+                <div class="code-head"><span>bash · authoring loop</span><button type="button" class="copy-btn">Copy</button></div>
+                <div class="code-body"><pre><code data-cmd-template>{BIN} --root {REPO} fmt --update-hashes
+{BIN} --root {REPO} render
+{BIN} --root {REPO} validate --strict --check-coverage</code></pre></div>
+              </div>
+              <p style="font-size:13px; color:var(--text-dim);">
+                Note: if <code>require_verification_for = ["invariant"]</code> is active, <code>validate --check-coverage</code> will intentionally remind you until you create a <code>verification</code> item and link it via <code>verified_by</code> / <code>verifies</code>.
+              </p>
+            </div>
+          </div>
+        </div>
+
+        <div class="callout warn">
+          <div class="callout-title">Golden Operational Rule · Never Delete or Reuse IDs</div>
+          <p>
+            Crockford Base32 IDs (like <code>PV-1B5C8D2Q</code>) are permanent coordinates referenced by code comments, commits, audits, and external links. When a requirement becomes obsolete or too broad, transition it to a tombstone (<code>deprecated</code>, <code>split</code>, <code>merged</code>, or <code>retired</code>) instead of deleting the file.
+          </p>
+        </div>
+
+        <div class="code-block">
+          <div class="code-head"><span>examples/vision/docs/vision/items/1B/PV-1B5C8D2Q.toml · real tombstone example</span><button type="button" class="copy-btn">Copy</button></div>
+          <div class="code-body"><pre><code>id = "PV-1B5C8D2Q"
+kind = "invariant"
+status = "split"
+title = "Legacy Combined Resource &amp; Parallelism Clause"
+
+[lifecycle]
+superseded_by = ["PV-7K2M9P4X", "PV-4N8Q1Z5W"]
+split_into = ["PV-7K2M9P4X", "PV-4N8Q1Z5W"]
+retired_reason = "Violated atomic-claim rule; split into two independently testable invariants."</code></pre></div>
+        </div>
+        <p style="font-size:13.5px; color:var(--text-secondary);">
+          With <code>forbid_links_to_tombstones = true</code> in <code>doctree.toml</code>, validation immediately rejects any new link pointing to a tombstone — guiding authors to the replacement IDs in <code>superseded_by</code>.
+        </p>
+
+        <div class="next-act-bar">
+          <a class="btn btn-primary" href="#act-3">Next: Act 03 — Impact &amp; Hashes →</a>
+        </div>
+      </section>
+
+      <!-- ================================================================== -->
+      <!-- ACT 3: IMPACT & NORMATIVE HASH SIMULATOR                            -->
+      <!-- ================================================================== -->
+      <section class="act" id="act-3">
+        <div class="act-header">
+          <div class="act-heading-wrap">
+            <span class="act-badge">Act 03</span>
+            <h2 class="act-title">Change Impact, Suspect Links &amp; the Hash Contract</h2>
+          </div>
+          <button type="button" class="complete-toggle" data-complete="act-3">Mark complete</button>
+        </div>
+
+        <p>
+          New adopters often wonder: <em>“Why did editing one sentence flag QA’s verification link as suspect?”</em> That’s the point. <code>doctree</code> computes a deterministic SHA-256 digest called <code>doctree-normative-v1</code> over <strong>only the fields that change meaning</strong>:
+        </p>
+        <ul>
+          <li><strong>Included in the hash (normative):</strong> <code>kind</code>, <code>title</code>, <code>statement</code>, optional non-empty <code>normative_notes</code>, plus any extension fields registered in <code>doctree.toml</code> under <code>[extensions.&lt;domain&gt;].normative_fields</code>.</li>
+          <li><strong>Excluded from the hash (cosmetic / workflow):</strong> <code>rationale</code>, <code>notes</code>, <code>tags</code>, <code>status</code>, <code>outline.toml</code> position, trailing spaces, CRLF vs LF line endings, and leading/trailing blank lines.</li>
+        </ul>
+        <p>
+          Each link stores the target item’s digest as <code>target_hash</code> at the moment a human approved that edge. Whenever the target’s live <code>normative_hash</code> moves away from <code>target_hash</code>, the read model view <code>v_suspect_links</code> automatically flags the edge as <strong>suspect</strong>.
+        </p>
+
+        <!-- Interactive Widget #2: Live Normative Hash & Suspect-Link Simulator -->
+        <div class="widget" id="hashSimWidget">
+          <div class="widget-head">
+            <div class="widget-title">Live <code>doctree-normative-v1</code> Hash &amp; Suspect-Link Simulator</div>
+            <span class="pill pill-sage">Real SHA-256 · exact Rust formula</span>
+          </div>
+          <p class="widget-sub">
+            Preloaded with real data from <code>PV-7K2M9P4X</code> (invariant) and <code>PV-9R4T6W1N</code> (verification). Try cosmetic edits vs normative edits and watch the hash, link state, and human sign-off gates respond in real time.
+          </p>
+
+          <div class="preset-row">
+            <button type="button" class="btn btn-sm" data-preset="reset">Reset baseline</button>
+            <button type="button" class="btn btn-sm" data-preset="whitespace">Add CRLF &amp; trailing spaces</button>
+            <button type="button" class="btn btn-sm" data-preset="cosmetic">Edit rationale (cosmetic)</button>
+            <button type="button" class="btn btn-sm btn-amber" data-preset="statement">Tighten statement (normative)</button>
+            <button type="button" class="btn btn-sm btn-amber" data-preset="ext">Change ext.hardware.envelope</button>
+          </div>
+
+          <div class="sim-grid">
+            <div>
+              <div class="sim-field">
+                <label for="simTitle"><span>title</span><span class="pill pill-amber">normative</span></label>
+                <input class="sim-input" id="simTitle" type="text" />
+              </div>
+              <div class="sim-field">
+                <label for="simStatement"><span>statement</span><span class="pill pill-amber">normative</span></label>
+                <textarea class="sim-textarea" id="simStatement" rows="4"></textarea>
+              </div>
+              <div class="sim-field">
+                <label for="simEnvelope"><span>ext.hardware.envelope</span><span class="pill pill-amber">normative</span></label>
+                <input class="sim-input" id="simEnvelope" type="text" />
+              </div>
+              <div class="sim-field">
+                <label for="simRationale"><span>rationale</span><span class="pill pill-sage">non-normative</span></label>
+                <input class="sim-input" id="simRationale" type="text" />
+              </div>
+              <div class="sim-field">
+                <label for="simTags"><span>tags (comma-separated)</span><span class="pill pill-sage">non-normative</span></label>
+                <input class="sim-input" id="simTags" type="text" />
+              </div>
+            </div>
+
+            <div>
+              <div class="edge-status valid" id="edgeStatusBox">
+                <div>
+                  <strong id="edgeStatusLabel">ALL CLEAN</strong><br />
+                  <span style="color:var(--text-secondary)">PV-9R4T6W1N —verifies→ PV-7K2M9P4X</span>
+                </div>
+                <span class="pill pill-sage" id="edgeStatusBadge">APPROVED</span>
+              </div>
+
+              <div class="hash-box">
+                <div class="hash-row">
+                  <span class="hash-label">Live review.normative_hash (computed now)</span>
+                  <span class="hash-val match" id="simLiveHash">computing…</span>
+                </div>
+                <div class="hash-row">
+                  <span class="hash-label">PV-7K2M9P4X review.reviewed_hash (@lead-architect)</span>
+                  <span class="hash-val" id="simReviewedHash"></span>
+                </div>
+                <div class="hash-row">
+                  <span class="hash-label">PV-9R4T6W1N links[verifies].target_hash (@qa-lead)</span>
+                  <span class="hash-val" id="simTargetHash"></span>
+                </div>
+              </div>
+
+              <div style="display:flex; flex-wrap:wrap; gap:8px; margin-bottom:12px;">
+                <button type="button" class="btn btn-sm btn-sage" id="simRatifyBtn">Simulate doctree ratify</button>
+                <button type="button" class="btn btn-sm btn-primary" id="simApproveLinkBtn">Simulate doctree approve-link</button>
+              </div>
+
+              <div class="code-block" style="margin:0;">
+                <div class="code-head"><span>canonical preimage (hashed after "doctree-normative-v1\n")</span></div>
+                <div class="code-body" style="max-height:145px; overflow:auto;"><pre><code id="simPreimage"></code></pre></div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <p style="font-size:13.5px; color:var(--text-secondary);">
+          Notice how simulating <code>doctree ratify</code> only advances <code>review.reviewed_hash</code> on the edited item — <strong>QA’s link stays suspect</strong> until a reviewer separately runs <code>doctree approve-link</code> to confirm the verification scenario still covers the updated invariant.
+        </p>
+
+        <div class="next-act-bar">
+          <a class="btn btn-primary" href="#act-4">Next: Act 04 — AI Agents &amp; MCP →</a>
+        </div>
+      </section>
+
+      <!-- ================================================================== -->
+      <!-- ACT 4: AI AGENTS & MCP                                              -->
+      <!-- ================================================================== -->
+      <section class="act" id="act-4">
+        <div class="act-header">
+          <div class="act-heading-wrap">
+            <span class="act-badge">Act 04</span>
+            <h2 class="act-title">Letting AI Agents Help Safely (<code>doctree-mcp</code>)</h2>
+          </div>
+          <button type="button" class="complete-toggle" data-complete="act-4">Mark complete</button>
+        </div>
+
+        <p>
+          <code>doctree-mcp</code> speaks <strong>stdio JSON-RPC</strong> (logs strictly to <code>stderr</code>; Streamable HTTP is planned for Phase 4). It requires an <strong>absolute</strong> workspace root via <code>--root &lt;abs-path&gt;</code> or <code>DOCTREE_ROOT</code> — relative paths are rejected on purpose so an agent running in the wrong working directory can never read or edit the wrong repo.
+        </p>
+
+        <div class="grid-2">
+          <div class="card accent-blue">
+            <div class="card-kicker">Mode A · Recommended Start</div>
+            <h4>Read-Only Mode (<code>--read-only</code>)</h4>
+            <p>Registers only the <strong>12 read tools</strong>. Write tools are not registered at all and cannot be invoked — safe for any exploration, impact review, or PR-helper agent. Also enforced when <code>mcp.read_only = true</code> in <code>doctree.toml</code>.</p>
+          </div>
+          <div class="card accent-amber">
+            <div class="card-kicker">Mode B · Isolated Proposals</div>
+            <h4>Read-Write Mode (19 tools)</h4>
+            <p>Adds <strong>7 worktree-isolated write tools</strong>. Every mutation runs inside <code>.worktrees/agent-&lt;session&gt;/</code> on branch <code>doctree-agent/&lt;session&gt;</code>, validates before committing, tags commits with <code>Doctree-Agent-Session:</code>, and blocks protected ratification fields.</p>
+          </div>
+        </div>
+
+        <div class="code-block">
+          <div class="code-head"><span>MCP client config JSON (adapt paths to your repo)</span><button type="button" class="copy-btn">Copy</button></div>
+          <div class="code-body"><pre><code data-cmd-template>{
+  "mcpServers": {
+    "doctree-readonly": {
+      "command": "/abs/path/to/doctree/target/debug/doctree-mcp",
+      "args": ["--root", "{REPO}", "--read-only"]
+    },
+    "doctree": {
+      "command": "/abs/path/to/doctree/target/debug/doctree-mcp",
+      "args": ["--root", "{REPO}"]
+    }
+  }
+}</code></pre></div>
+        </div>
+
+        <div class="diagram-frame">
+          <svg viewBox="0 0 920 135" width="100%" role="img" aria-label="Agent worktree session lifecycle">
+            <defs>
+              <marker id="arrW" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+                <path d="M 0 1 L 10 5 L 0 9 z" fill="currentColor" style="color:var(--accent-blue)" />
+              </marker>
+            </defs>
+            <rect x="14" y="24" width="160" height="84" rx="6" fill="var(--accent-blue-bg)" stroke="var(--accent-blue)" stroke-width="1.4" />
+            <text x="28" y="48" fill="var(--accent-blue)" font-family="ui-monospace,monospace" font-size="10" font-weight="700">1. READ &amp; PLAN</text>
+            <text x="28" y="69" fill="var(--text-heading)" font-family="ui-monospace,monospace" font-size="11">search_items</text>
+            <text x="28" y="87" fill="var(--text-secondary)" font-family="ui-monospace,monospace" font-size="11">impact_analysis</text>
+
+            <rect x="200" y="24" width="180" height="84" rx="6" fill="var(--accent-violet-bg)" stroke="var(--accent-violet)" stroke-width="1.4" />
+            <text x="214" y="48" fill="var(--accent-violet)" font-family="ui-monospace,monospace" font-size="10" font-weight="700">2. PROPOSE (ISOLATED)</text>
+            <text x="214" y="69" fill="var(--text-heading)" font-family="ui-monospace,monospace" font-size="11">propose_item_edit</text>
+            <text x="214" y="87" fill="var(--text-secondary)" font-family="ui-monospace,monospace" font-size="11">CAS + ForbiddenGuard</text>
+
+            <rect x="406" y="24" width="175" height="84" rx="6" fill="var(--accent-amber-bg)" stroke="var(--accent-amber)" stroke-width="1.4" />
+            <text x="420" y="48" fill="var(--accent-amber)" font-family="ui-monospace,monospace" font-size="10" font-weight="700">3. VALIDATE BRANCH</text>
+            <text x="420" y="69" fill="var(--text-heading)" font-family="ui-monospace,monospace" font-size="11">validate_worktree</text>
+            <text x="420" y="87" fill="var(--text-secondary)" font-family="ui-monospace,monospace" font-size="11">schema · db · render</text>
+
+            <rect x="607" y="24" width="145" height="84" rx="6" fill="var(--bg-panel-elev)" stroke="var(--border-strong)" stroke-width="1.4" />
+            <text x="621" y="48" fill="var(--text-dim)" font-family="ui-monospace,monospace" font-size="10" font-weight="700">4. COMMITTED ON</text>
+            <text x="621" y="69" fill="var(--text-heading)" font-family="ui-monospace,monospace" font-size="10.5">doctree-agent/</text>
+            <text x="621" y="87" fill="var(--text-secondary)" font-family="ui-monospace,monospace" font-size="10.5">&lt;session_id&gt;</text>
+
+            <rect x="778" y="24" width="128" height="84" rx="6" fill="var(--accent-sage-bg)" stroke="var(--accent-sage)" stroke-width="1.4" />
+            <text x="792" y="48" fill="var(--accent-sage)" font-family="ui-monospace,monospace" font-size="10" font-weight="700">5. HUMAN GATE</text>
+            <text x="792" y="69" fill="var(--text-heading)" font-family="ui-monospace,monospace" font-size="11">merge + ratify</text>
+            <text x="792" y="87" fill="var(--text-secondary)" font-family="ui-monospace,monospace" font-size="11">approve-link</text>
+
+            <path d="M 174 66 L 198 66" stroke="var(--accent-blue)" stroke-width="1.8" marker-end="url(#arrW)" />
+            <path d="M 380 66 L 404 66" stroke="var(--accent-blue)" stroke-width="1.8" marker-end="url(#arrW)" />
+            <path d="M 581 66 L 605 66" stroke="var(--accent-blue)" stroke-width="1.8" marker-end="url(#arrW)" />
+            <path d="M 752 66 L 776 66" stroke="var(--accent-blue)" stroke-width="1.8" marker-end="url(#arrW)" />
+          </svg>
+          <div class="diagram-caption">All MCP responses also wrap payloads with <code>untrusted_data_notice</code> and cap size at <code>mcp.max_response_bytes</code> (default 65,536).</div>
+        </div>
+
+        <div class="callout warn">
+          <div class="callout-title">Prototype Quirk · <code>session_id</code> Naming</div>
+          <p>
+            Pass an <strong>unprefixed</strong> <code>session_id</code> like <code>"demo"</code> → this creates <code>.worktrees/agent-demo/</code> and branch <code>doctree-agent/demo</code>. Passing <code>"agent-demo"</code> currently double-prefixes to <code>.worktrees/agent-agent-demo/</code> and <code>doctree-agent/agent-demo</code>. Allowed characters: <code>^[a-zA-Z0-9_-]{1,64}$</code>.
+          </p>
+        </div>
+
+        <!-- Interactive Widget #3: Human vs AI Governance Sandbox -->
+        <div class="widget" id="governanceSandbox">
+          <div class="widget-head">
+            <div class="widget-title">Human vs. AI Governance Sandbox</div>
+            <span class="pill pill-violet">Interactive Guardrail Simulator</span>
+          </div>
+
+          <div class="tab-bar" role="tablist">
+            <button type="button" class="tab-btn active" data-tab="gov-ro">Read-Only MCP (12)</button>
+            <button type="button" class="tab-btn" data-tab="gov-rw">Read-Write MCP (19)</button>
+            <button type="button" class="tab-btn" data-tab="gov-human">Human CLI Gates</button>
+          </div>
+
+          <div class="tab-panel active" id="gov-ro">
+            <p class="widget-sub">Started with <code>--read-only</code> (or <code>mcp.read_only = true</code>). Only the 12 query/preview tools exist. Any call to a <code>propose_*</code> tool fails as an unknown tool.</p>
+          </div>
+          <div class="tab-panel" id="gov-rw">
+            <p class="widget-sub">Write tools run strictly inside <code>.worktrees/agent-&lt;session&gt;/</code>. <code>ForbiddenFieldGuard</code> always protects <code>review.{reviewed_hash,ratified_by,ratified_at}</code> and <code>links.{reviewed_by,reviewed_at,target_hash}</code> — even if omitted from <code>doctree.toml</code>.</p>
+          </div>
+          <div class="tab-panel" id="gov-human">
+            <p class="widget-sub">Only the <code>doctree</code> CLI exposes <code>ratify</code>, <code>approve-link</code>, <code>check-ratification</code>, <code>gc-cache</code>, and <code>migrate</code>. They are never registered on <code>doctree-mcp</code>.</p>
+          </div>
+
+          <div class="sandbox-actions">
+            <button type="button" class="btn btn-sm btn-sage" data-scenario="valid_edit">1. Valid propose_item_edit</button>
+            <button type="button" class="btn btn-sm btn-amber" data-scenario="stale_cas">2. Stale base_sha (CAS)</button>
+            <button type="button" class="btn btn-sm btn-terra" data-scenario="forbidden_field">3. Patch review.ratified_by</button>
+            <button type="button" class="btn btn-sm btn-primary" data-scenario="dry_run">4. dry_run: true preview</button>
+            <button type="button" class="btn btn-sm btn-terra" data-scenario="ci_trailer">5. check-ratification catches trailer</button>
+          </div>
+          <div class="sandbox-output" id="sandboxOutput"></div>
+        </div>
+
+        <div class="next-act-bar">
+          <a class="btn btn-primary" href="#act-5">Next: Act 05 — Governance &amp; CI →</a>
+        </div>
+      </section>
+
+      <!-- ================================================================== -->
+      <!-- ACT 5: GOVERNANCE & CI                                              -->
+      <!-- ================================================================== -->
+      <section class="act" id="act-5">
+        <div class="act-header">
+          <div class="act-heading-wrap">
+            <span class="act-badge">Act 05</span>
+            <h2 class="act-title">Human Governance, Ratification &amp; CI Setup</h2>
+          </div>
+          <button type="button" class="complete-toggle" data-complete="act-5">Mark complete</button>
+        </div>
+
+        <p>
+          Here is the complete handoff after an AI agent (or teammate) opens a branch with proposed edits, and how to lock the same guarantees into your repository’s CI and branch protection.
+        </p>
+
+        <h3>The Human Sign-Off Loop</h3>
+        <div class="code-block">
+          <div class="code-head"><span>bash · review, ratify, re-render &amp; verify</span><button type="button" class="copy-btn">Copy</button></div>
+          <div class="code-body"><pre><code data-cmd-template># 1. Inspect the agent branch semantically
+{BIN} --root {REPO} diff main..doctree-agent/demo
+
+# 2. Merge the proposal onto your human branch (after review), then ratify
+git -C {REPO} merge --no-ff doctree-agent/demo
+{BIN} --root {REPO} ratify PV-7K2M9P4X --signer @lead-architect
+
+# 3. Check suspect links created by your change and approve after verifying
+{BIN} --root {REPO} suspect
+{BIN} --root {REPO} approve-link PV-9R4T6W1N verifies PV-7K2M9P4X --signer @qa-lead
+
+# 4. Re-render artifacts and verify everything passes cleanly
+{BIN} --root {REPO} render
+{BIN} --root {REPO} validate --strict --check-coverage</code></pre></div>
+        </div>
+        <p style="font-size:13px; color:var(--text-dim);">Both <code>ratify</code> and <code>approve-link</code> also accept <code>--date YYYY-MM-DD</code> when reproducing deterministic dates (default: current UTC date).</p>
+
+        <h3>Wiring CI Governance Into Your Repo</h3>
+        <p>
+          Model your workflow on this repo’s <code>.github/workflows/doctree-ci.yml</code>. Notice the critical <strong><code>fetch-depth: 0</code></strong> checkout option — <code>check-ratification</code> needs full commit history to inspect <code>origin/&lt;base_ref&gt;..HEAD</code> trailers and rename history.
+        </p>
+        <div class="code-block">
+          <div class="code-head"><span>.github/workflows/doctree-ci.yml · key governance job</span><button type="button" class="copy-btn">Copy</button></div>
+          <div class="code-body"><pre><code>doctree-governance:
+  runs-on: ubuntu-latest
+  steps:
+    - uses: actions/checkout@v4
+      with:
+        fetch-depth: 0   # Required so check-ratification can walk &lt;base&gt;..HEAD
+
+    # Install or download your `doctree` binary, then run:
+    - run: doctree --root . fmt --check
+    - run: doctree --root . validate --strict --check-coverage
+    - if: github.event_name == 'pull_request'
+      run: doctree --root . check-ratification --base "origin/${{ github.base_ref }}"
+    - run: doctree --root . render --check &amp;&amp; git diff --exit-code generated/</code></pre></div>
+        </div>
+
+        <p>What <code>doctree check-ratification --base &lt;ref&gt;</code> enforces in three layers:</p>
+        <ol>
+          <li><strong>Per-commit trailer inspection:</strong> flags any commit carrying <code>Doctree-Agent-Session:</code> that creates or edits protected ratification fields or link approvals.</li>
+          <li><strong>Active branch-prefix net diff:</strong> if running on a branch starting with <code>mcp.branch_prefix</code> (<code>doctree-agent/</code>), flags net changes to protected fields.</li>
+          <li><strong>Pre-ratified MCP item check:</strong> flags any newly added item with <code>authorship.source_system = "mcp"</code> that already carries ratification or link approval fields, even if merged without trailers.</li>
+        </ol>
+
+        <h3>Adding <code>CODEOWNERS</code> &amp; Branch Protection</h3>
+        <div class="code-block">
+          <div class="code-head"><span>CODEOWNERS · template for your repository</span><button type="button" class="copy-btn">Copy</button></div>
+          <div class="code-body"><pre><code># Replace @your-org/spec-owners with real GitHub teams or handles
+.doctree/                         @your-org/spec-owners
+doctree.toml                      @your-org/spec-owners
+/docs/                            @your-org/spec-owners
+/generated/                       @your-org/spec-owners
+/.github/workflows/doctree-ci.yml @your-org/spec-owners</code></pre></div>
+        </div>
+        <div class="callout good">
+          <div class="callout-title">Adopter Checklist</div>
+          <p>
+            In GitHub → Settings → Branches, protect <code>main</code> with: <strong>(1)</strong> required status check <code>doctree-governance</code>, and <strong>(2)</strong> “Require review from Code Owners” so neither an agent token nor an unreviewed commit can alter schemas, <code>doctree.toml</code>, or CI gates. (In <em>this</em> repo, remember to replace the placeholder <code>@repo-maintainers</code> in <code>CODEOWNERS</code> too.)
+          </p>
+        </div>
+
+        <div class="next-act-bar">
+          <a class="btn btn-primary" href="#act-6">Next: Act 06 — Day-2 Ops &amp; Fixes →</a>
+        </div>
+      </section>
+
+      <!-- ================================================================== -->
+      <!-- ACT 6: DAY-2 OPS & TROUBLESHOOTING                                  -->
+      <!-- ================================================================== -->
+      <section class="act" id="act-6">
+        <div class="act-header">
+          <div class="act-heading-wrap">
+            <span class="act-badge">Act 06</span>
+            <h2 class="act-title">Day-2 Operations &amp; Troubleshooting</h2>
+          </div>
+          <button type="button" class="complete-toggle" data-complete="act-6">Mark complete</button>
+        </div>
+
+        <div class="grid-3">
+          <div class="card accent-sage">
+            <div class="card-kicker">Safe Recovery</div>
+            <h4>Rebuild the Read Model</h4>
+            <p>Deleted or corrupted <code>.cache/doctree.db</code>? No data is lost. Rebuild it atomically anytime with <code>index --rebuild</code>.</p>
+          </div>
+          <div class="card accent-amber">
+            <div class="card-kicker">Housekeeping</div>
+            <h4>Prune Agent Worktrees</h4>
+            <p><code>gc-cache</code> removes temp files and merged/clean agent worktrees. Add <code>--all</code> to wipe the active DB and force-remove <em>all</em> managed agent worktrees.</p>
+          </div>
+          <div class="card accent-blue">
+            <div class="card-kicker">Schema Lifecycle</div>
+            <h4>Export &amp; Migrate</h4>
+            <p>Use <code>schema export</code> to regenerate core JSON Schemas for IDE validation, and <code>migrate --to 1.0 --dry-run</code> to check schema readiness.</p>
+          </div>
+        </div>
+
+        <div class="code-block">
+          <div class="code-head"><span>bash · routine maintenance commands</span><button type="button" class="copy-btn">Copy</button></div>
+          <div class="code-body"><pre><code data-cmd-template># Rebuild disposable SQLite index (or inspect a historical ref in memory)
+{BIN} --root {REPO} index --rebuild
+{BIN} --root {REPO} index --ref HEAD~1
+
+# Safe cleanup of stale temp DB files + finished/clean agent worktrees
+{BIN} --root {REPO} gc-cache
+
+# Aggressive reset (removes active .cache/doctree.db &amp; ALL agent worktrees)
+{BIN} --root {REPO} gc-cache --all
+
+# Preview schema migration &amp; refresh exported JSON Schemas
+{BIN} --root {REPO} migrate --to 1.0 --dry-run
+{BIN} --root {REPO} schema export</code></pre></div>
+        </div>
+
+        <h3>Troubleshooting Real Prototype Caveats</h3>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Symptom / Error</th>
+                <th>Likely Cause</th>
+                <th>Fix</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td><code>workspace root '...' must be an absolute path</code></td>
+                <td><code>doctree-mcp</code> rejects relative <code>--root</code> / <code>DOCTREE_ROOT</code> to prevent ambient cwd misrouting.</td>
+                <td>Pass an absolute path (e.g. <code>/abs/path/to/my-repo</code>).</td>
+              </tr>
+              <tr>
+                <td><code>StaleBaseSha</code> on <code>propose_item_edit</code> or <code>propose_outline_reorder</code></td>
+                <td>Another commit moved the session worktree or target branch <code>HEAD</code> since you read the item.</td>
+                <td>Re-read the latest <code>HEAD</code> SHA, re-check item content, and retry with the fresh <code>base_sha</code>.</td>
+              </tr>
+              <tr>
+                <td><code>ForbiddenFieldViolation</code></td>
+                <td>An MCP write patch tried to set or clear <code>review.{reviewed_hash,ratified_by,ratified_at}</code> or link approval fields (even via <code>null</code>).</td>
+                <td>Remove protected fields from the patch. Have a human run <code>doctree ratify</code> or <code>doctree approve-link</code> after merge.</td>
+              </tr>
+              <tr>
+                <td><code>render --check</code> exits non-zero</td>
+                <td>An item or <code>outline.toml</code> changed without re-running <code>doctree render</code>.</td>
+                <td>Run <code>doctree --root &lt;repo&gt; render</code> and commit updated files under <code>generated/</code>.</td>
+              </tr>
+              <tr>
+                <td><code>validate --strict</code> fails on hash mismatch</td>
+                <td>A normative field was edited manually without recomputing <code>review.normative_hash</code>.</td>
+                <td>Run <code>doctree --root &lt;repo&gt; fmt --update-hashes</code> (leaves <code>reviewed_hash</code> untouched so review state stays honest).</td>
+              </tr>
+              <tr>
+                <td><code>check-ratification</code> fails to resolve <code>origin/main</code></td>
+                <td>Shallow CI clone does not have the base ref history.</td>
+                <td>Set <code>fetch-depth: 0</code> on <code>actions/checkout@v4</code>.</td>
+              </tr>
+              <tr>
+                <td><code>.worktrees/agent-agent-demo/</code> double prefix</td>
+                <td>Passed <code>session_id: "agent-demo"</code>; default prefix is already <code>"agent-"</code>.</td>
+                <td>Pass unprefixed IDs like <code>"demo"</code> (creates <code>.worktrees/agent-demo/</code> and <code>doctree-agent/demo</code>).</td>
+              </tr>
+              <tr>
+                <td>Cargo permission denied in <code>/usr/local/cargo/registry</code></td>
+                <td>Older dev container image built before the registry group-write fix.</td>
+                <td>Toggle <strong>Prefix <code>CARGO_HOME</code></strong> in the top bar (<code>CARGO_HOME="$HOME/.cargo"</code>) until you rebuild the container.</td>
+              </tr>
+              <tr>
+                <td>Looking for HTTP MCP endpoint</td>
+                <td>This prototype supports <strong>stdio JSON-RPC only</strong>.</td>
+                <td>Use stdio transport in your MCP client config. Streamable HTTP is tracked in Phase 4 backlog.</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+
+        <div class="next-act-bar">
+          <a class="btn btn-primary" href="#appendix">Next: Appendix — Reference &amp; Glossary →</a>
+        </div>
+      </section>
+
+      <!-- ================================================================== -->
+      <!-- APPENDIX: REFERENCE & GLOSSARY                                      -->
+      <!-- ================================================================== -->
+      <section class="act" id="appendix">
+        <div class="act-header">
+          <div class="act-heading-wrap">
+            <span class="act-badge">Appendix</span>
+            <h2 class="act-title">Command Reference, MCP Tool Matrix &amp; Glossary</h2>
+          </div>
+        </div>
+
+        <h3>CLI Command Reference (16 subcommands)</h3>
+        <div class="filter-bar" id="cliFilterBar">
+          <button type="button" class="tab-btn active" data-cli-filter="all">All (16)</button>
+          <button type="button" class="tab-btn" data-cli-filter="author">Author</button>
+          <button type="button" class="tab-btn" data-cli-filter="query">Read / Query</button>
+          <button type="button" class="tab-btn" data-cli-filter="human">Human Gate</button>
+          <button type="button" class="tab-btn" data-cli-filter="ops">CI / Ops</button>
+          <input type="search" class="filter-input" id="cliSearchInput" placeholder="Filter CLI commands…" />
+        </div>
+        <div class="table-wrap">
+          <table id="cliRefTable">
+            <thead>
+              <tr>
+                <th>Command</th>
+                <th>Role</th>
+                <th>Key Flags</th>
+                <th>Operational Purpose</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr data-cli-cmd="init" data-role="author ops"><td><code>doctree init &lt;dir&gt;</code></td><td><span class="pill pill-blue">author</span></td><td><code>--name</code>, <code>--doc-slug</code>, <code>--prefix</code></td><td>Scaffold <code>doctree.toml</code>, schemas, <code>doc.toml</code>, <code>outline.toml</code>, and <code>items/</code>.</td></tr>
+              <tr data-cli-cmd="schema" data-role="ops"><td><code>doctree schema export</code></td><td><span class="pill">ops</span></td><td><code>--out &lt;dir&gt;</code></td><td>Regenerate core JSON Schemas (<code>core-item.v1</code>, <code>outline.v1</code>, <code>config.v1</code>).</td></tr>
+              <tr data-cli-cmd="new" data-role="author"><td><code>doctree new</code></td><td><span class="pill pill-blue">author</span></td><td><code>--kind</code>, <code>--title</code>, <code>--statement</code>, <code>--author</code>, <code>--section</code>, <code>--tag</code></td><td>Mint a unique Crockford Base32 ID and write a new atomic item TOML file.</td></tr>
+              <tr data-cli-cmd="fmt" data-role="author ops"><td><code>doctree fmt</code></td><td><span class="pill pill-blue">author</span></td><td><code>--check</code>, <code>--update-hashes</code></td><td>Canonically format item TOML files; optionally recompute <code>normative_hash</code>.</td></tr>
+              <tr data-cli-cmd="validate" data-role="author ops"><td><code>doctree validate</code></td><td><span class="pill pill-amber">ci / ops</span></td><td><code>--strict</code>, <code>--check-coverage</code></td><td>Validate schemas, IDs, links, cycles, tombstones, hashes, and verification coverage.</td></tr>
+              <tr data-cli-cmd="render" data-role="author ops"><td><code>doctree render</code></td><td><span class="pill pill-amber">ci / ops</span></td><td><code>--check</code>, <code>--include-drafts</code>, <code>--targets</code></td><td>Compile deterministic Markdown and standalone offline HTML (or verify zero drift).</td></tr>
+              <tr data-cli-cmd="index" data-role="query ops"><td><code>doctree index</code></td><td><span class="pill">query</span></td><td><code>--rebuild</code>, <code>--ref &lt;ref&gt;</code></td><td>Sync or atomically rebuild <code>.cache/doctree.db</code> (or build in-memory at a Git ref).</td></tr>
+              <tr data-cli-cmd="diff" data-role="query human"><td><code>doctree diff &lt;base&gt;..&lt;head&gt;</code></td><td><span class="pill">query</span></td><td><code>--json</code></td><td>Semantic diff classifying added, removed, normative, cosmetic, status, and link deltas.</td></tr>
+              <tr data-cli-cmd="suspect" data-role="query human"><td><code>doctree suspect</code></td><td><span class="pill">query</span></td><td><code>--limit</code>, <code>--offset</code></td><td>List links where <code>target_hash</code> no longer matches the target’s <code>normative_hash</code>.</td></tr>
+              <tr data-cli-cmd="coverage" data-role="query ops"><td><code>doctree coverage</code></td><td><span class="pill">query</span></td><td><code>--json</code></td><td>Report verification, orphan, suspect-link, and unratified item metrics.</td></tr>
+              <tr data-cli-cmd="search" data-role="query"><td><code>doctree search &lt;query&gt;</code></td><td><span class="pill">query</span></td><td><code>--kind</code>, <code>--tag</code>, <code>--status</code>, <code>--limit</code>, <code>--offset</code></td><td>Ranked SQLite FTS5 full-text search across indexed items.</td></tr>
+              <tr data-cli-cmd="ratify" data-role="human"><td><code>doctree ratify &lt;id&gt;</code></td><td><span class="pill pill-sage">human gate</span></td><td><code>--signer</code>, <code>--date</code></td><td>Set <code>review.reviewed_hash</code>, <code>ratified_by</code>, and <code>ratified_at</code> to current hash.</td></tr>
+              <tr data-cli-cmd="approve-link" data-role="human"><td><code>doctree approve-link &lt;src&gt; &lt;rel&gt; &lt;dst&gt;</code></td><td><span class="pill pill-sage">human gate</span></td><td><code>--signer</code>, <code>--date</code></td><td>Advance <code>target_hash</code> to <code>&lt;dst&gt;</code>’s current hash and stamp reviewer metadata.</td></tr>
+              <tr data-cli-cmd="check-ratification" data-role="ops human"><td><code>doctree check-ratification</code></td><td><span class="pill pill-terra">ci gate</span></td><td><code>--base &lt;ref&gt;</code></td><td>Reject unauthorized ratification edits via agent trailers, branch prefix, or MCP items.</td></tr>
+              <tr data-cli-cmd="gc-cache" data-role="ops"><td><code>doctree gc-cache</code></td><td><span class="pill">ops</span></td><td><code>--all</code></td><td>Clean stale temp DBs and prune finished/clean agent worktrees (<code>--all</code> wipes DB + all worktrees).</td></tr>
+              <tr data-cli-cmd="migrate" data-role="ops"><td><code>doctree migrate</code></td><td><span class="pill">ops</span></td><td><code>--to &lt;ver&gt;</code>, <code>--dry-run</code></td><td>Validate and migrate workspace item schemas (idempotent <code>1.0</code> check today).</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <p style="font-size:12.5px; color:var(--text-dim); margin-top:-10px;">
+          Global flags supported by every command: <code>--config &lt;PATH&gt;</code>, <code>--root &lt;PATH&gt;</code>, <code>--doc &lt;SLUG&gt;</code>, and <code>--json</code>.
+        </p>
+
+        <h3><code>doctree-mcp</code> Tool Matrix (12 Read + 7 Write)</h3>
+        <div class="filter-bar" id="mcpFilterBar">
+          <button type="button" class="tab-btn active" data-mcp-filter="all">All (19)</button>
+          <button type="button" class="tab-btn" data-mcp-filter="read">Read-Only (12)</button>
+          <button type="button" class="tab-btn" data-mcp-filter="write">Worktree Write (7)</button>
+          <input type="search" class="filter-input" id="mcpSearchInput" placeholder="Filter MCP tools…" />
+        </div>
+        <div class="table-wrap">
+          <table id="mcpRefTable">
+            <thead>
+              <tr>
+                <th>Tool Name</th>
+                <th>Mode</th>
+                <th>CAS</th>
+                <th>Backing Layer &amp; Purpose</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr data-mcp-tool="get_item" data-mcp-mode="read"><td><code>get_item</code></td><td><span class="pill pill-blue">read</span></td><td>—</td><td><code>StorageBackend</code> — full item, display number, links, <code>[ext.*]</code>, last commit SHA.</td></tr>
+              <tr data-mcp-tool="get_subtree" data-mcp-mode="read"><td><code>get_subtree</code></td><td><span class="pill pill-blue">read</span></td><td>—</td><td><code>StorageBackend</code> — paginated items nested under an outline <code>node_id</code>.</td></tr>
+              <tr data-mcp-tool="get_outline" data-mcp-mode="read"><td><code>get_outline</code></td><td><span class="pill pill-blue">read</span></td><td>—</td><td><code>StorageBackend</code> — flat ordered outline nodes and display numbers.</td></tr>
+              <tr data-mcp-tool="search_items" data-mcp-mode="read"><td><code>search_items</code></td><td><span class="pill pill-blue">read</span></td><td>—</td><td>FTS5 — ranked search filtered by <code>kind</code>, <code>tags</code>, and <code>doc</code>.</td></tr>
+              <tr data-mcp-tool="trace_upstream" data-mcp-mode="read"><td><code>trace_upstream</code></td><td><span class="pill pill-blue">read</span></td><td>—</td><td>Recursive CTE — cycle-safe incoming link traversal (<code>dst → src</code>).</td></tr>
+              <tr data-mcp-tool="trace_downstream" data-mcp-mode="read"><td><code>trace_downstream</code></td><td><span class="pill pill-blue">read</span></td><td>—</td><td>Recursive CTE — cycle-safe outgoing link traversal (<code>src → dst</code>).</td></tr>
+              <tr data-mcp-tool="impact_analysis" data-mcp-mode="read"><td><code>impact_analysis</code></td><td><span class="pill pill-blue">read</span></td><td>—</td><td>In-memory simulation predicting newly suspect links &amp; affected sections (zero disk writes).</td></tr>
+              <tr data-mcp-tool="list_suspect_links" data-mcp-mode="read"><td><code>list_suspect_links</code></td><td><span class="pill pill-blue">read</span></td><td>—</td><td><code>v_suspect_links</code> — paginated stale edges whose <code>target_hash</code> drifted.</td></tr>
+              <tr data-mcp-tool="coverage_report" data-mcp-mode="read"><td><code>coverage_report</code></td><td><span class="pill pill-blue">read</span></td><td>—</td><td><code>StorageBackend</code> — verification, orphan, suspect, and unratified counts.</td></tr>
+              <tr data-mcp-tool="diff_refs" data-mcp-mode="read"><td><code>diff_refs</code></td><td><span class="pill pill-blue">read</span></td><td>—</td><td><code>doctree-git</code> (<code>gix</code>) — semantic diff between two Git refs.</td></tr>
+              <tr data-mcp-tool="get_provenance" data-mcp-mode="read"><td><code>get_provenance</code></td><td><span class="pill pill-blue">read</span></td><td>—</td><td><code>StorageBackend</code> — authorship, external provenance, and Git commit metadata.</td></tr>
+              <tr data-mcp-tool="render_preview" data-mcp-mode="read"><td><code>render_preview</code></td><td><span class="pill pill-blue">read</span></td><td>—</td><td><code>doctree-render</code> — Markdown preview for a document or single <code>node_id</code>.</td></tr>
+              <tr data-mcp-tool="propose_new_item" data-mcp-mode="write"><td><code>propose_new_item</code></td><td><span class="pill pill-amber">write</span></td><td>optional</td><td>Mints ID, sets <code>source_system = "mcp"</code>, omits <code>reviewed_hash</code>, optional outline append.</td></tr>
+              <tr data-mcp-tool="propose_item_edit" data-mcp-mode="write"><td><code>propose_item_edit</code></td><td><span class="pill pill-amber">write</span></td><td><strong>required</strong></td><td>RFC 7396 merge patch with <code>ForbiddenFieldGuard</code>; immutable <code>id</code>/<code>doc</code>; recomputes hash.</td></tr>
+              <tr data-mcp-tool="propose_link" data-mcp-mode="write"><td><code>propose_link</code></td><td><span class="pill pill-amber">write</span></td><td>optional</td><td>Checks relation rules &amp; tombstones; leaves approval fields unset for human sign-off.</td></tr>
+              <tr data-mcp-tool="remove_link" data-mcp-mode="write"><td><code>remove_link</code></td><td><span class="pill pill-amber">write</span></td><td>optional</td><td>Removes outgoing edge and returns in-memory coverage impact delta.</td></tr>
+              <tr data-mcp-tool="propose_deprecate_or_split" data-mcp-mode="write"><td><code>propose_deprecate_or_split</code></td><td><span class="pill pill-amber">write</span></td><td>optional</td><td>Lifecycle transition (<code>deprecate</code>/<code>split</code>/<code>merge</code>/<code>retire</code>); never deletes item or reuses ID.</td></tr>
+              <tr data-mcp-tool="propose_outline_reorder" data-mcp-mode="write"><td><code>propose_outline_reorder</code></td><td><span class="pill pill-amber">write</span></td><td><strong>required</strong></td><td>Patches <code>outline.toml</code> only without touching any item TOML files.</td></tr>
+              <tr data-mcp-tool="validate_worktree" data-mcp-mode="write"><td><code>validate_worktree</code></td><td><span class="pill pill-amber">write</span></td><td>—</td><td>Runs strict schema + coverage validation, ephemeral SQLite index, fmt, and render checks.</td></tr>
+            </tbody>
+          </table>
+        </div>
+
+        <h3>Glossary</h3>
+        <div class="glossary-grid">
+          <div class="glossary-item">
+            <div class="glossary-term">Atomic Item</div>
+            <p class="glossary-def">One independently testable or reviewable claim stored in its own canonically formatted TOML file (sharded by ID prefix).</p>
+          </div>
+          <div class="glossary-item">
+            <div class="glossary-term">Crockford Base32 ID</div>
+            <p class="glossary-def">Permanent collision-resistant identifier like <code>PV-7K2M9P4X</code>. Avoids ambiguous characters (I, L, O, U) and is never reused.</p>
+          </div>
+          <div class="glossary-item">
+            <div class="glossary-term">Pure Outline</div>
+            <p class="glossary-def">Document order, nesting, and section numbers live exclusively in <code>outline.toml</code> — never inside item files.</p>
+          </div>
+          <div class="glossary-item">
+            <div class="glossary-term">Normative Hash</div>
+            <p class="glossary-def">SHA-256 digest (<code>doctree-normative-v1</code>) over normalized meaning-bearing fields. Cosmetic edits leave it unchanged.</p>
+          </div>
+          <div class="glossary-item">
+            <div class="glossary-term">Suspect Link</div>
+            <p class="glossary-def">A traceability edge whose recorded <code>target_hash</code> no longer equals the target item’s live <code>normative_hash</code>.</p>
+          </div>
+          <div class="glossary-item">
+            <div class="glossary-term">Tombstone</div>
+            <p class="glossary-def">A retired, split, or merged item kept in Git for auditability with <code>[lifecycle]</code> links to its replacements.</p>
+          </div>
+          <div class="glossary-item">
+            <div class="glossary-term">Compare-and-Swap (CAS)</div>
+            <p class="glossary-def"><code>base_sha</code> check preventing MCP agents from silently overwriting concurrent edits on a branch or worktree.</p>
+          </div>
+          <div class="glossary-item">
+            <div class="glossary-term">Worktree Session</div>
+            <p class="glossary-def">Isolated Git worktree (<code>.worktrees/agent-&lt;id&gt;/</code>) on branch <code>doctree-agent/&lt;id&gt;</code> where all MCP writes execute.</p>
+          </div>
+          <div class="glossary-item">
+            <div class="glossary-term">ForbiddenFieldGuard</div>
+            <p class="glossary-def">Write-tool security guard blocking mutations to <code>review.{reviewed_hash,ratified_by,ratified_at}</code> and link approval fields.</p>
+          </div>
+          <div class="glossary-item">
+            <div class="glossary-term">Disposable Read Model</div>
+            <p class="glossary-def">Transient <code>.cache/doctree.db</code> (SQLite + FTS5 + recursive CTEs) rebuilt cleanly from Git at any time.</p>
+          </div>
+          <div class="glossary-item">
+            <div class="glossary-term">Ratification</div>
+            <p class="glossary-def">Human-only CLI sign-off (<code>doctree ratify</code>) stamping <code>reviewed_hash</code>, signer, and date onto the current normative hash.</p>
+          </div>
+        </div>
+      </section>
+    </div>
+  </main>
+</div>
+
+<script>
+(() => {
+  'use strict';
+
+  const STORAGE_KEY = 'doctree_user_guide_v1';
+  const loadState = () => {
+    try { return JSON.parse(localStorage.getItem(STORAGE_KEY) || '{}'); } catch { return {}; }
+  };
+  const saveState = (patch) => {
+    const next = { ...loadState(), ...patch };
+    try { localStorage.setItem(STORAGE_KEY, JSON.stringify(next)); } catch {}
+    return next;
+  };
+
+  /* ── Theme Toggle ─────────────────────────────────────────────────────── */
+  const htmlEl = document.documentElement;
+  const applyTheme = (theme) => {
+    htmlEl.setAttribute('data-theme', theme);
+    const label = theme === 'dark' ? 'Light mode' : 'Dark mode';
+    const b1 = document.getElementById('themeBtn');
+    const b2 = document.getElementById('mobileThemeBtn');
+    if (b1) b1.textContent = label;
+    if (b2) b2.textContent = theme === 'dark' ? 'Light' : 'Dark';
+  };
+  const initTheme = loadState().theme || (window.matchMedia && window.matchMedia('(prefers-color-scheme: light)').matches ? 'light' : 'dark');
+  applyTheme(initTheme);
+  const toggleTheme = () => {
+    const next = htmlEl.getAttribute('data-theme') === 'dark' ? 'light' : 'dark';
+    applyTheme(next);
+    saveState({ theme: next });
+  };
+  document.getElementById('themeBtn').addEventListener('click', toggleTheme);
+  document.getElementById('mobileThemeBtn').addEventListener('click', toggleTheme);
+
+  /* ── Mobile Drawer ────────────────────────────────────────────────────── */
+  const sidebar = document.getElementById('sidebar');
+  const backdrop = document.getElementById('sidebarBackdrop');
+  const closeDrawer = () => { sidebar.classList.remove('open'); backdrop.classList.remove('open'); };
+  document.getElementById('mobileMenuBtn').addEventListener('click', () => {
+    sidebar.classList.toggle('open');
+    backdrop.classList.toggle('open');
+  });
+  backdrop.addEventListener('click', closeDrawer);
+  document.querySelectorAll('.toc-link').forEach((link) => link.addEventListener('click', closeDrawer));
+
+  document.getElementById('printBtn').addEventListener('click', () => window.print());
+
+  /* ── Global Command Customizer ────────────────────────────────────────── */
+  const state = loadState();
+  let binMode = state.binMode === 'installed' ? 'installed' : 'cargo';
+  let repoRoot = state.repoRoot || '/abs/path/to/my-repo';
+  let useCargoHome = Boolean(state.useCargoHome);
+
+  const repoInput = document.getElementById('repoRootInput');
+  const cargoHomeToggle = document.getElementById('cargoHomeToggle');
+  repoInput.value = repoRoot;
+  cargoHomeToggle.checked = useCargoHome;
+
+  const setActiveBinBtn = () => {
+    document.querySelectorAll('#binModeGroup button').forEach((b) => {
+      b.classList.toggle('active', b.dataset.bin === binMode);
+    });
+  };
+  setActiveBinBtn();
+
+  const cmdTemplateEls = [...document.querySelectorAll('[data-cmd-template]')];
+  cmdTemplateEls.forEach((el) => {
+    if (!el.dataset.cmdTemplate) {
+      el.dataset.cmdTemplate = el.textContent;
+    }
+  });
+
+  const renderCommandTemplates = () => {
+    const cargoEnv = useCargoHome ? 'CARGO_HOME="$HOME/.cargo" ' : '';
+    const bin = binMode === 'installed' ? 'doctree' : `${cargoEnv}cargo run -p doctree-cli --`;
+    const cleanRepo = (repoRoot.trim() || '/abs/path/to/my-repo').replace(/\/+$/, '');
+    cmdTemplateEls.forEach((el) => {
+      el.textContent = el.dataset.cmdTemplate
+        .replaceAll('{CARGO_ENV}', cargoEnv)
+        .replaceAll('{BIN}', bin)
+        .replaceAll('{REPO}', cleanRepo);
+    });
+  };
+  renderCommandTemplates();
+
+  document.querySelectorAll('#binModeGroup button').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      binMode = btn.dataset.bin;
+      setActiveBinBtn();
+      saveState({ binMode });
+      renderCommandTemplates();
+    });
+  });
+  repoInput.addEventListener('input', () => {
+    repoRoot = repoInput.value;
+    saveState({ repoRoot });
+    renderCommandTemplates();
+  });
+  cargoHomeToggle.addEventListener('change', () => {
+    useCargoHome = cargoHomeToggle.checked;
+    saveState({ useCargoHome });
+    renderCommandTemplates();
+  });
+
+  /* ── Copy Buttons ─────────────────────────────────────────────────────── */
+  document.querySelectorAll('.copy-btn').forEach((btn) => {
+    btn.addEventListener('click', async () => {
+      const code = btn.closest('.code-block').querySelector('pre code');
+      if (!code) return;
+      const text = code.textContent;
+      try {
+        await navigator.clipboard.writeText(text);
+      } catch {
+        const ta = document.createElement('textarea');
+        ta.value = text;
+        ta.style.position = 'fixed';
+        ta.style.opacity = '0';
+        document.body.appendChild(ta);
+        ta.select();
+        document.execCommand('copy');
+        document.body.removeChild(ta);
+      }
+      const prev = btn.textContent;
+      btn.textContent = 'Copied ✓';
+      btn.classList.add('copied');
+      setTimeout(() => { btn.textContent = prev; btn.classList.remove('copied'); }, 1400);
+    });
+  });
+
+  /* ── Progress Checklist ───────────────────────────────────────────────── */
+  const ACT_IDS = ['act-0', 'act-1', 'act-2', 'act-3', 'act-4', 'act-5', 'act-6'];
+  let completed = new Set(Array.isArray(state.completed) ? state.completed : []);
+
+  const syncProgressUI = () => {
+    document.querySelectorAll('.complete-toggle').forEach((btn) => {
+      const done = completed.has(btn.dataset.complete);
+      btn.classList.toggle('done', done);
+      btn.textContent = done ? 'Completed ✓' : 'Mark complete';
+    });
+    document.querySelectorAll('.toc-link[data-act]').forEach((link) => {
+      link.classList.toggle('completed', completed.has(link.dataset.act));
+    });
+    const count = ACT_IDS.filter((id) => completed.has(id)).length;
+    document.getElementById('progressText').textContent = `${count} / ${ACT_IDS.length} Acts done`;
+    document.getElementById('progressFill').style.width = `${Math.round((count / ACT_IDS.length) * 100)}%`;
+  };
+  syncProgressUI();
+
+  document.querySelectorAll('.complete-toggle').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      const id = btn.dataset.complete;
+      if (completed.has(id)) completed.delete(id); else completed.add(id);
+      saveState({ completed: [...completed] });
+      syncProgressUI();
+    });
+  });
+  document.getElementById('resetProgressBtn').addEventListener('click', () => {
+    completed = new Set();
+    saveState({ completed: [] });
+    syncProgressUI();
+  });
+
+  /* ── Scroll Spy ───────────────────────────────────────────────────────── */
+  const sections = [...document.querySelectorAll('section.act')];
+  const tocLinks = [...document.querySelectorAll('.toc-link')];
+  const setActiveToc = (id) => {
+    tocLinks.forEach((l) => l.classList.toggle('active', l.getAttribute('href') === `#${id}`));
+  };
+  setActiveToc('act-0');
+  if ('IntersectionObserver' in window) {
+    const spy = new IntersectionObserver((entries) => {
+      if (window.scrollY < 40) {
+        setActiveToc('act-0');
+        return;
+      }
+      const visible = entries.filter((e) => e.isIntersecting).sort((a, b) => a.boundingClientRect.top - b.boundingClientRect.top);
+      if (visible[0]) {
+        setActiveToc(visible[0].target.id);
+      }
+    }, { rootMargin: '-18% 0px -65% 0px' });
+    sections.forEach((s) => spy.observe(s));
+  }
+  window.addEventListener('scroll', () => {
+    if (window.scrollY < 40) setActiveToc('act-0');
+  }, { passive: true });
+
+  /* ── Widget #1: Workspace File-Tree Explorer ──────────────────────────── */
+  const FILE_INFO = {
+    'doctree.toml': {
+      role: 'Workspace configuration manifest',
+      git: 'Committed (protected by CODEOWNERS)',
+      owner: 'Repo maintainers / architects',
+      touched: 'doctree init, manual edits; validated by every command',
+      desc: 'Defines project name, Crockford Base32 ID settings, prefix sharding depth, document roots/prefixes, link relation rules, normative extension fields, MCP guardrails, rendering targets, and validation policy.'
+    },
+    '.doctree/schemas/': {
+      role: 'Exported core JSON Schemas (v1)',
+      git: 'Committed (protected by CODEOWNERS)',
+      owner: 'doctree CLI (schema export)',
+      touched: 'doctree init, doctree schema export',
+      desc: 'Contains config.v1.schema.json, core-item.v1.schema.json, and outline.v1.schema.json so editors (e.g. Taplo / VS Code) validate TOML files inline via #:schema comments.'
+    },
+    '.doctree/schemas/ext/': {
+      role: 'Custom extension JSON Schemas',
+      git: 'Committed (protected by CODEOWNERS)',
+      owner: 'Repo maintainers / domain leads',
+      touched: 'Manual edits; loaded via [extensions.*] in doctree.toml',
+      desc: 'Extends atomic items with structured domain payloads like [ext.hardware] and [ext.verification] without modifying doctree-core. Normative subfields are registered in doctree.toml.'
+    },
+    'docs/vision/doc.toml': {
+      role: 'Per-document metadata manifest',
+      git: 'Committed',
+      owner: 'Document owner',
+      touched: 'doctree init; read on workspace load',
+      desc: 'Stores the document ID prefix (e.g., prefix = "PV") alongside the document folder.'
+    },
+    'docs/vision/outline.toml': {
+      role: 'Pure document hierarchy manifest',
+      git: 'Committed',
+      owner: 'Authors & propose_outline_reorder',
+      touched: 'doctree new --section, propose_outline_reorder',
+      desc: 'Owns section nesting, numbering, display styles (bullet_list, table), and item order. Moving an item here never changes its normative hash or item TOML file.'
+    },
+    'docs/vision/items/7K/PV-7K2M9P4X.toml': {
+      role: 'Atomic normative specification item',
+      git: 'Committed (source of truth)',
+      owner: 'Authors (content) & humans (review.*)',
+      touched: 'doctree new, doctree fmt, doctree ratify, doctree approve-link, MCP propose_*',
+      desc: 'Sharded under items/7K/ using the first 2 characters after the prefix. Stores kind, title, statement, rationale, tags, authorship, provenance, [[links]], [ext.*], and [review] hashes.'
+    },
+    'docs/vision/items/1B/PV-1B5C8D2Q.toml': {
+      role: 'Tombstone item (split history)',
+      git: 'Committed forever (never delete)',
+      owner: 'Maintainers',
+      touched: 'propose_deprecate_or_split or human edit',
+      desc: 'Retained permanently for auditability after splitting into PV-7K2M9P4X and PV-4N8Q1Z5W. Validation forbids creating new links pointing to tombstones.'
+    },
+    'generated/': {
+      role: 'Deterministic compiled artifacts',
+      git: 'Recommended committed (CI drift-checked)',
+      owner: 'doctree render',
+      touched: 'doctree render, verified by doctree render --check',
+      desc: 'Reproducible Markdown and self-contained offline HTML rendered by embedded MiniJinja templates. Zero volatile timestamps so byte-level drift checks are reliable.'
+    },
+    '.cache/doctree.db': {
+      role: 'Disposable SQLite + FTS5 read model',
+      git: 'Gitignored (never commit)',
+      owner: 'doctree index / doctree-mcp',
+      touched: 'doctree index --rebuild, doctree gc-cache --all',
+      desc: 'Local derived cache holding FTS5 search index, recursive CTE graph edges, v_suspect_links, and Git commit provenance. Safe to delete at any time.'
+    },
+    '.worktrees/agent-demo/': {
+      role: 'Isolated AI agent Git worktree',
+      git: 'Gitignored directory (separate branch doctree-agent/demo)',
+      owner: 'doctree-mcp write tools',
+      touched: 'propose_*, validate_worktree, doctree gc-cache',
+      desc: 'Separate checkout where MCP write tools edit, validate, render-check, and commit with Doctree-Agent-Session trailers — never touching main or the main .cache/doctree.db.'
+    }
+  };
+
+  const detailPane = document.getElementById('fileDetailPane');
+  const showFile = (key) => {
+    const info = FILE_INFO[key];
+    if (!info) return;
+    detailPane.innerHTML = `
+      <div class="detail-path">${key}</div>
+      <div class="detail-kv">
+        <span class="detail-k">Role</span><span class="detail-v">${info.role}</span>
+        <span class="detail-k">Git status</span><span class="detail-v">${info.git}</span>
+        <span class="detail-k">Owner</span><span class="detail-v">${info.owner}</span>
+        <span class="detail-k">Touched by</span><span class="detail-v"><code>${info.touched}</code></span>
+      </div>
+      <p style="margin:6px 0 0; font-size:13.3px; color:var(--text-secondary);">${info.desc}</p>`;
+  };
+  showFile('doctree.toml');
+  document.querySelectorAll('#fileTreePane .tree-btn').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      document.querySelectorAll('#fileTreePane .tree-btn').forEach((b) => b.classList.remove('active'));
+      btn.classList.add('active');
+      showFile(btn.dataset.file);
+    });
+  });
+
+  /* ── Widget #2: Exact doctree-normative-v1 SHA-256 Simulator ──────────── */
+  const BASELINE = {
+    title: 'Bounded Resource Homeostasis',
+    statement: 'The core must operate indefinitely within a fixed memory and compute envelope—\ndynamically allocating capacity to absorb novel complexity while consolidating,\ncompressing, or pruning redundant structure.',
+    envelope: 'fixed-memory-and-compute',
+    target_class: 'commodity-cpu-gpu',
+    allow_unbounded_growth: false,
+    rationale: 'Unbounded growth on finite hardware guarantees failure.',
+    tags: 'homeostasis, memory, pruning',
+    hash: 'sha256:7d3e37cf1d0a05518eef42813f87fcab60a633924310d2c87ef5f536f6391591'
+  };
+
+  let simReviewedHash = BASELINE.hash;
+  let simTargetHash = BASELINE.hash;
+
+  const simTitle = document.getElementById('simTitle');
+  const simStatement = document.getElementById('simStatement');
+  const simEnvelope = document.getElementById('simEnvelope');
+  const simRationale = document.getElementById('simRationale');
+  const simTags = document.getElementById('simTags');
+  const simLiveHashEl = document.getElementById('simLiveHash');
+  const simReviewedHashEl = document.getElementById('simReviewedHash');
+  const simTargetHashEl = document.getElementById('simTargetHash');
+  const simPreimageEl = document.getElementById('simPreimage');
+  const edgeStatusBox = document.getElementById('edgeStatusBox');
+  const edgeStatusLabel = document.getElementById('edgeStatusLabel');
+  const edgeStatusBadge = document.getElementById('edgeStatusBadge');
+
+  const normStr = (input) => {
+    const nfkc = input.normalize('NFKC').replace(/\r\n/g, '\n').replace(/\r/g, '\n');
+    const lines = nfkc.split('\n').map((l) => l.replace(/\s+$/u, ''));
+    let first = 0;
+    while (first < lines.length && lines[first] === '') first++;
+    let last = lines.length - 1;
+    while (last >= first && lines[last] === '') last--;
+    return first > last ? '' : lines.slice(first, last + 1).join('\n');
+  };
+
+  // Pure-JS SHA-256 fallback (for restricted offline/file:// contexts)
+  const sha256Fallback = (bytes) => {
+    const K = [
+      0x428a2f98,0x71374491,0xb5c0fbcf,0xe9b5dba5,0x3956c25b,0x59f111f1,0x923f82a4,0xab1c5ed5,
+      0xd807aa98,0x12835b01,0x243185be,0x550c7dc3,0x72be5d74,0x80deb1fe,0x9bdc06a7,0xc19bf174,
+      0xe49b69c1,0xefbe4786,0x0fc19dc6,0x240ca1cc,0x2de92c6f,0x4a7484aa,0x5cb0a9dc,0x76f988da,
+      0x983e5152,0xa831c66d,0xb00327c8,0xbf597fc7,0xc6e00bf3,0xd5a79147,0x06ca6351,0x14292967,
+      0x27b70a85,0x2e1b2138,0x4d2c6dfc,0x53380d13,0x650a7354,0x766a0abb,0x81c2c92e,0x92722c85,
+      0xa2bfe8a1,0xa81a664b,0xc24b8b70,0xc76c51a3,0xd192e819,0xd6990624,0xf40e3585,0x106aa070,
+      0x19a4c116,0x1e376c08,0x2748774c,0x34b0bcb5,0x391c0cb3,0x4ed8aa4a,0x5b9cca4f,0x682e6ff3,
+      0x748f82ee,0x78a5636f,0x84c87814,0x8cc70208,0x90befffa,0xa4506ceb,0xbef9a3f7,0xc67178f2
+    ];
+    let H = [0x6a09e667,0xbb67ae85,0x3c6ef372,0xa54ff53a,0x510e527f,0x9b05688c,0x1f83d9ab,0x5be0cd19];
+    const rrot = (x, n) => (x >>> n) | (x << (32 - n));
+    const bitLen = bytes.length * 8;
+    const padLen = ((bytes.length + 9 + 63) & ~63);
+    const buf = new Uint8Array(padLen);
+    buf.set(bytes);
+    buf[bytes.length] = 0x80;
+    const view = new DataView(buf.buffer);
+    view.setUint32(padLen - 8, Math.floor(bitLen / 0x100000000), false);
+    view.setUint32(padLen - 4, bitLen >>> 0, false);
+    const W = new Uint32Array(64);
+    for (let i = 0; i < padLen; i += 64) {
+      for (let t = 0; t < 16; t++) W[t] = view.getUint32(i + t * 4, false);
+      for (let t = 16; t < 64; t++) {
+        const s0 = rrot(W[t-15], 7) ^ rrot(W[t-15], 18) ^ (W[t-15] >>> 3);
+        const s1 = rrot(W[t-2], 17) ^ rrot(W[t-2], 19) ^ (W[t-2] >>> 10);
+        W[t] = (W[t-16] + s0 + W[t-7] + s1) >>> 0;
+      }
+      let [a,b,c,d,e,f,g,h] = H;
+      for (let t = 0; t < 64; t++) {
+        const S1 = rrot(e, 6) ^ rrot(e, 11) ^ rrot(e, 25);
+        const ch = (e & f) ^ (~e & g);
+        const temp1 = (h + S1 + ch + K[t] + W[t]) >>> 0;
+        const S0 = rrot(a, 2) ^ rrot(a, 13) ^ rrot(a, 22);
+        const maj = (a & b) ^ (a & c) ^ (b & c);
+        const temp2 = (S0 + maj) >>> 0;
+        h = g; g = f; f = e; e = (d + temp1) >>> 0; d = c; c = b; b = a; a = (temp1 + temp2) >>> 0;
+      }
+      H = [(H[0]+a)>>>0,(H[1]+b)>>>0,(H[2]+c)>>>0,(H[3]+d)>>>0,(H[4]+e)>>>0,(H[5]+f)>>>0,(H[6]+g)>>>0,(H[7]+h)>>>0];
+    }
+    return H.map((x) => x.toString(16).padStart(8, '0')).join('');
+  };
+
+  const sha256Hex = async (str) => {
+    const bytes = new TextEncoder().encode(str);
+    if (window.crypto && window.crypto.subtle) {
+      try {
+        const digest = await window.crypto.subtle.digest('SHA-256', bytes);
+        return [...new Uint8Array(digest)].map((b) => b.toString(16).padStart(2, '0')).join('');
+      } catch {}
+    }
+    return sha256Fallback(bytes);
+  };
+
+  let lastComputedHash = BASELINE.hash;
+  const updateSim = async () => {
+    const preimage = {
+      'ext.hardware.allow_unbounded_growth': BASELINE.allow_unbounded_growth,
+      'ext.hardware.envelope': normStr(simEnvelope.value),
+      'ext.hardware.target_class': normStr(BASELINE.target_class),
+      kind: 'invariant',
+      statement: normStr(simStatement.value),
+      title: normStr(simTitle.value)
+    };
+    const canonicalJson = JSON.stringify(preimage);
+    const hex = await sha256Hex(`doctree-normative-v1\n${canonicalJson}`);
+    lastComputedHash = `sha256:${hex}`;
+
+    simPreimageEl.textContent = JSON.stringify(preimage, null, 2);
+    simLiveHashEl.textContent = lastComputedHash;
+    simReviewedHashEl.textContent = simReviewedHash;
+    simTargetHashEl.textContent = simTargetHash;
+
+    const itemRatified = lastComputedHash === simReviewedHash;
+    const linkValid = lastComputedHash === simTargetHash;
+
+    simLiveHashEl.className = `hash-val ${itemRatified && linkValid ? 'match' : 'drift'}`;
+    simReviewedHashEl.className = `hash-val ${itemRatified ? 'match' : 'drift'}`;
+    simTargetHashEl.className = `hash-val ${linkValid ? 'match' : 'drift'}`;
+
+    if (itemRatified && linkValid) {
+      edgeStatusBox.className = 'edge-status valid';
+      edgeStatusLabel.textContent = 'HASHES IN SYNC · NO SUSPECT LINKS';
+      edgeStatusBadge.className = 'pill pill-sage';
+      edgeStatusBadge.textContent = 'APPROVED';
+    } else if (!linkValid) {
+      edgeStatusBox.className = 'edge-status suspect';
+      edgeStatusLabel.textContent = itemRatified ? 'ITEM RATIFIED · LINK STILL SUSPECT' : 'UNRATIFIED EDIT · LINK NOW SUSPECT';
+      edgeStatusBadge.className = 'pill pill-terra';
+      edgeStatusBadge.textContent = 'SUSPECT';
+    } else {
+      edgeStatusBox.className = 'edge-status suspect';
+      edgeStatusLabel.textContent = 'LINK MATCHES · ITEM NEEDS RATIFY';
+      edgeStatusBadge.className = 'pill pill-amber';
+      edgeStatusBadge.textContent = 'UNRATIFIED';
+    }
+  };
+
+  const resetSim = () => {
+    simTitle.value = BASELINE.title;
+    simStatement.value = BASELINE.statement;
+    simEnvelope.value = BASELINE.envelope;
+    simRationale.value = BASELINE.rationale;
+    simTags.value = BASELINE.tags;
+    simReviewedHash = BASELINE.hash;
+    simTargetHash = BASELINE.hash;
+    updateSim();
+  };
+  resetSim();
+
+  [simTitle, simStatement, simEnvelope, simRationale, simTags].forEach((el) => el.addEventListener('input', updateSim));
+  document.getElementById('simRatifyBtn').addEventListener('click', () => { simReviewedHash = lastComputedHash; updateSim(); });
+  document.getElementById('simApproveLinkBtn').addEventListener('click', () => { simTargetHash = lastComputedHash; updateSim(); });
+
+  document.querySelectorAll('[data-preset]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      const p = btn.dataset.preset;
+      if (p === 'reset') { resetSim(); return; }
+      if (p === 'whitespace') {
+        simStatement.value = '\n' + BASELINE.statement.replace(/\n/g, '   \r\n') + '  \n\n';
+      } else if (p === 'cosmetic') {
+        simRationale.value = 'Updated explanatory note — clarifies why finite hardware matters for embedded targets.';
+        simTags.value = 'homeostasis, memory, pruning, embedded';
+      } else if (p === 'statement') {
+        simStatement.value = BASELINE.statement.replace('redundant structure.', 'redundant structure under deterministic latency bounds.');
+      } else if (p === 'ext') {
+        simEnvelope.value = 'strict-8gb-ram-envelope';
+      }
+      updateSim();
+    });
+  });
+
+  /* ── Widget #3: Governance Sandbox ────────────────────────────────────── */
+  const setupTabs = (container) => {
+    const btns = container.querySelectorAll('.tab-btn[data-tab]');
+    const panels = container.querySelectorAll('.tab-panel');
+    btns.forEach((btn) => {
+      btn.addEventListener('click', () => {
+        btns.forEach((b) => b.classList.remove('active'));
+        panels.forEach((p) => p.classList.remove('active'));
+        btn.classList.add('active');
+        const target = container.querySelector(`#${btn.dataset.tab}`);
+        if (target) target.classList.add('active');
+      });
+    });
+  };
+  setupTabs(document.getElementById('governanceSandbox'));
+
+  const SCENARIOS = {
+    valid_edit: {
+      cls: 'verdict-ok',
+      badge: 'COMMITTED TO AGENT WORKTREE',
+      body: `{
+  "session_id": "demo",
+  "branch": "doctree-agent/demo",
+  "worktree_path": ".worktrees/agent-demo",
+  "base_sha": "a1b2c3d4...",
+  "new_sha": "e5f6g7h8...",
+  "commit_trailer": "Doctree-Agent-Session: demo",
+  "note": "normative_hash updated; review.reviewed_hash & ratified_by untouched; main unchanged."
+}`
+    },
+    stale_cas: {
+      cls: 'verdict-warn',
+      badge: 'REJECTED · StaleBaseSha (CAS)',
+      body: `{
+  "error": "StaleBaseSha",
+  "expected_base_sha": "a1b2c3d4...",
+  "actual_head_sha": "99887766...",
+  "action": "Re-read latest HEAD SHA and inspect concurrent changes before retrying."
+}`
+    },
+    forbidden_field: {
+      cls: 'verdict-fail',
+      badge: 'REJECTED · ForbiddenFieldViolation',
+      body: `{
+  "error": "ForbiddenFieldViolation",
+  "field": "review.ratified_by",
+  "guard": "ForbiddenFieldGuard (CORE_PROTECTED_FIELDS)",
+  "action": "Agents cannot set or clear review.{reviewed_hash,ratified_by,ratified_at} or links.{reviewed_by,reviewed_at,target_hash}."
+}`
+    },
+    dry_run: {
+      cls: 'verdict-ok',
+      badge: 'DRY RUN · VALIDATED, NOT COMMITTED',
+      body: `{
+  "session_id": "demo",
+  "dry_run": true,
+  "validation": { "ok": true, "schema": "pass", "sqlite_index": "pass", "render": "pass" },
+  "diff": "--- a/docs/vision/items/7K/PV-7K2M9P4X.toml\\n+++ b/docs/vision/items/7K/PV-7K2M9P4X.toml\\n...",
+  "worktree_state": "git reset --hard HEAD && git clean -fd (clean)"
+}`
+    },
+    ci_trailer: {
+      cls: 'verdict-fail',
+      badge: 'CI FAILED · check-ratification',
+      body: `error: ratification integrity violation (agent_trailer_ratification)
+  commit: e5f6g7h8 (trailer: Doctree-Agent-Session: demo)
+  file:   docs/vision/items/7K/PV-7K2M9P4X.toml
+  field:  review.reviewed_hash
+
+Hint: Revert protected field changes from the agent commit; have a human run \`doctree ratify\` after merging.`
+    }
+  };
+
+  const sandboxOutput = document.getElementById('sandboxOutput');
+  const renderScenario = (key) => {
+    const s = SCENARIOS[key];
+    if (!s) return;
+    sandboxOutput.innerHTML = `<span class="sandbox-verdict ${s.cls}">${s.badge}</span><pre><code>${s.body.replace(/</g, '&lt;').replace(/>/g, '&gt;')}</code></pre>`;
+  };
+  renderScenario('valid_edit');
+  document.querySelectorAll('[data-scenario]').forEach((btn) => {
+    btn.addEventListener('click', () => renderScenario(btn.dataset.scenario));
+  });
+
+  /* ── Widget #4 & #5: Filterable Reference Tables ──────────────────────── */
+  let cliRole = 'all';
+  const cliRows = [...document.querySelectorAll('#cliRefTable tbody tr')];
+  const cliSearch = document.getElementById('cliSearchInput');
+  const filterCli = () => {
+    const q = cliSearch.value.trim().toLowerCase();
+    cliRows.forEach((row) => {
+      const roles = (row.dataset.role || '').split(/\s+/);
+      const roleMatch = cliRole === 'all' || roles.includes(cliRole);
+      const textMatch = !q || row.textContent.toLowerCase().includes(q);
+      row.style.display = roleMatch && textMatch ? '' : 'none';
+    });
+  };
+  document.querySelectorAll('#cliFilterBar [data-cli-filter]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      document.querySelectorAll('#cliFilterBar [data-cli-filter]').forEach((b) => b.classList.remove('active'));
+      btn.classList.add('active');
+      cliRole = btn.dataset.cliFilter;
+      filterCli();
+    });
+  });
+  cliSearch.addEventListener('input', filterCli);
+
+  let mcpMode = 'all';
+  const mcpRows = [...document.querySelectorAll('#mcpRefTable tbody tr')];
+  const mcpSearch = document.getElementById('mcpSearchInput');
+  const filterMcp = () => {
+    const q = mcpSearch.value.trim().toLowerCase();
+    mcpRows.forEach((row) => {
+      const modeMatch = mcpMode === 'all' || row.dataset.mcpMode === mcpMode;
+      const textMatch = !q || row.textContent.toLowerCase().includes(q);
+      row.style.display = modeMatch && textMatch ? '' : 'none';
+    });
+  };
+  document.querySelectorAll('#mcpFilterBar [data-mcp-filter]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      document.querySelectorAll('#mcpFilterBar [data-mcp-filter]').forEach((b) => b.classList.remove('active'));
+      btn.classList.add('active');
+      mcpMode = btn.dataset.mcpFilter;
+      filterMcp();
+    });
+  });
+  mcpSearch.addEventListener('input', filterMcp);
+})();
+</script>
+</body>
+</html>

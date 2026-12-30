@@ -68,3 +68,33 @@ jobs:
 
       - name: Check rendered artifacts for drift
         run: cargo run -p doctree-cli -- --root examples/vision render --check && git diff --exit-code examples/vision/generated/
+
+  html-smoke:
+    name: Offline HTML rendering checks
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+
+      - name: Install Playwright and Chromium
+        run: |
+          npm install --prefix /tmp/pw-runner --no-save playwright
+          /tmp/pw-runner/node_modules/.bin/playwright install --with-deps chromium
+
+      - name: Run HTML rendering and interactive smoke checks
+        env:
+          NODE_PATH: /tmp/pw-runner/node_modules
+        run: node scripts/check-html-docs.mjs --out html-screenshots
+
+      - name: Upload HTML smoke screenshots
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: html-smoke-screenshots
+          path: html-screenshots/
+          if-no-files-found: ignore

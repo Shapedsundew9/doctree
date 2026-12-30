@@ -6,6 +6,8 @@ Git-backed requirements and structured document compiler implementing `SPEC-REQ-
 
 `doctree` treats atomic specification items as individual, canonically formatted TOML files stored in Git, compiled deterministically into Markdown and standalone HTML, indexed into a disposable SQLite + FTS5 read model, and exposed to AI agents via a read/write-asymmetric Model Context Protocol (MCP) server (`doctree-mcp`).
 
+> **New to `doctree`?** Open the standalone offline interactive walkthrough at [`docs/user-guide.html`](docs/user-guide.html) in any browser — it covers adopting `doctree` in your own repo, live normative hash simulation, AI agent worktree guardrails, and CI setup.
+
 Key design guarantees:
 
 - **Git-backed source of record:** One TOML file per atomic item with permanent Crockford Base32 IDs, strict JSON Schemas, pure outline hierarchy (`outline.toml`), and canonical SHA-256 normative hashing (`doctree-normative-v1`).
@@ -147,8 +149,9 @@ bash tests/post-create.sh
 
 > **Note:** In containers built prior to the `/usr/local/cargo/registry` permission fix in `.devcontainer/Dockerfile`, pass `CARGO_HOME="$HOME/.cargo"` when running Cargo commands until the next container rebuild.
 
-## Planning & Discovery Docs
+## Documentation & Planning
 
+- [Interactive Operational User Guide](docs/user-guide.html) (offline standalone HTML walkthrough for repo adopters)
 - [Implementation Plan Overview](docs/plan/README.md)
 - [Milestone 1 Discovery](docs/plan/discovery-m1.md)
 - [Milestone 2 Discovery](docs/plan/discovery-m2.md)

@@ -11,6 +11,7 @@
 		"app"
 	],
 	"workspaceFolder": "/workspace",
+	"onCreateCommand": "bash .devcontainer/install-playwright.sh",
 	"postCreateCommand": "bash .devcontainer/post-create.sh",
 	"remoteUser": "vscode",
 	"features": {
@@ -69,6 +70,8 @@
 		}
 	},
 	"remoteEnv": {
+		"NODE_PATH": "/opt/playwright/node_modules",
+		"PLAYWRIGHT_BROWSERS_PATH": "/ms-playwright",
 		"NEO4J_USERNAME": "${localEnv:NEO4J_USERNAME:neo4j}",
 		"NEO4J_PASSWORD": "${localEnv:NEO4J_PASSWORD:password}",
 		"NEO4J_DATABASE": "${localEnv:NEO4J_DATABASE:neo4j}",

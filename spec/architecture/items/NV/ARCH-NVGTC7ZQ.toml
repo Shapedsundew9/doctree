@@ -1,0 +1,22 @@
+#:schema ../../../../.doctree/schemas/core-item.v1.schema.json
+schema_version = "1.0"
+id = "ARCH-NVGTC7ZQ"
+doc = "architecture"
+kind = "rationale"
+status = "proposed"
+title = "Why TOML Replaces YAML in Rust"
+statement = "TOML replaces YAML (as pioneered by Doorstop) to provide strict native serde typing and deterministic table syntax while eliminating YAML 1.1 implicit coercion bugs such as unquoted yes, no, on, or 1.10 silently becoming booleans or floats."
+tags = ["rationale", "toml"]
+
+[review]
+normative_hash = "sha256:a9ca7719198fc521b4bb25924c50fa1ff1419f8e9a98506ac5099aae4274db13"
+
+[authorship]
+origin_author = "agent:dogfood-arch-spec"
+source_system = "mcp"
+
+[[provenance]]
+source_type = "legacy_html"
+ref = "docs/git_backed_requirements_structured_document_architecture_specification.html"
+source_hash = "sha256:90ba22cd6ba156db683c945cfaae561a3af60aee50fc55a0ee217730f19385ec"
+excerpt_locator = "§01 Executive Strategy & Design Principles / Responsibility Matrix"

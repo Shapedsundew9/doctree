@@ -1,0 +1,22 @@
+#:schema ../../../../.doctree/schemas/core-item.v1.schema.json
+schema_version = "1.0"
+id = "ARCH-KDCC88VS"
+doc = "architecture"
+kind = "principle"
+status = "proposed"
+title = "Asymmetric MCP and Human Ratification Gate"
+statement = "AI agents read freely from the transient database and propose edits only inside isolated Git worktrees; advancing reviewed_hash or ratifying sign-off requires a human gate."
+tags = ["governance", "mcp", "principle"]
+
+[review]
+normative_hash = "sha256:cb20e425e724e9a4017e38e08923ddf24152b717e1b6fd64badb8cf031665230"
+
+[authorship]
+origin_author = "agent:dogfood-arch-spec"
+source_system = "mcp"
+
+[[provenance]]
+source_type = "legacy_html"
+ref = "docs/git_backed_requirements_structured_document_architecture_specification.html"
+source_hash = "sha256:90ba22cd6ba156db683c945cfaae561a3af60aee50fc55a0ee217730f19385ec"
+excerpt_locator = "§01 Executive Strategy & Design Principles / Asymmetric MCP & Human Gate"

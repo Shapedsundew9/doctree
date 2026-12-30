@@ -1,0 +1,22 @@
+#:schema ../../../../.doctree/schemas/core-item.v1.schema.json
+schema_version = "1.0"
+id = "ARCH-157PTB9Q"
+doc = "architecture"
+kind = "principle"
+status = "proposed"
+title = "Git History Is Distinct from Semantics"
+statement = "Git tracks byte storage history, commits, and pull requests, while normative meaning, origin authorship, provenance, typed links, and review hashes live explicitly in item TOML metadata."
+tags = ["git", "principle"]
+
+[review]
+normative_hash = "sha256:bcb5cb792ec9be2e21f1b08d10b5343bb1deae08c3f86d016fbe1f3928237db1"
+
+[authorship]
+origin_author = "agent:dogfood-arch-spec"
+source_system = "mcp"
+
+[[provenance]]
+source_type = "legacy_html"
+ref = "docs/git_backed_requirements_structured_document_architecture_specification.html"
+source_hash = "sha256:90ba22cd6ba156db683c945cfaae561a3af60aee50fc55a0ee217730f19385ec"
+excerpt_locator = "§01 Executive Strategy & Design Principles / Git History != Semantics"

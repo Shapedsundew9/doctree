@@ -1,0 +1,22 @@
+#:schema ../../../../.doctree/schemas/core-item.v1.schema.json
+schema_version = "1.0"
+id = "ARCH-T7B0BC7B"
+doc = "architecture"
+kind = "principle"
+status = "proposed"
+title = "Single Source of Truth"
+statement = "Generated Markdown/HTML artifacts and database rows are strictly derived projections; operators must never hand-edit compiled outputs or write directly to SQLite, rebuilding from Git HEAD at any time."
+tags = ["compiler", "principle"]
+
+[review]
+normative_hash = "sha256:621c9a3ca259cf3fe23f4507d16e333a76db751e2307cb307d3b8214f9584878"
+
+[authorship]
+origin_author = "agent:dogfood-arch-spec"
+source_system = "mcp"
+
+[[provenance]]
+source_type = "legacy_html"
+ref = "docs/git_backed_requirements_structured_document_architecture_specification.html"
+source_hash = "sha256:90ba22cd6ba156db683c945cfaae561a3af60aee50fc55a0ee217730f19385ec"
+excerpt_locator = "§01 Executive Strategy & Design Principles / Single Source of Truth"

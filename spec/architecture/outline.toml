@@ -2,3 +2,10 @@
 schema_version = "1.0"
 doc = "architecture"
 title = "Git-Backed Requirements & Structured Document Architecture Specification"
+
+[[nodes]]
+id = "sec-01-strategy"
+kind = "section"
+title = "Executive Strategy & Design Principles"
+number = true
+items = ["ARCH-VQQ7YK6Y", "ARCH-XQDBAQTQ", "ARCH-VB0AZXG8", "ARCH-157PTB9Q", "ARCH-C89JBJTJ", "ARCH-T7B0BC7B", "ARCH-KDCC88VS", "ARCH-NVGTC7ZQ", "ARCH-DDQPRW76"]

@@ -1,0 +1,42 @@
+#:schema ../../../../.doctree/schemas/core-item.v1.schema.json
+schema_version = "1.0"
+id = "ARCH-DDQPRW76"
+doc = "architecture"
+kind = "decision"
+status = "proposed"
+title = "Concern Ownership Matrix"
+statement = "Assign revision history and PR workflow to Git, permanent IDs/authorship/provenance/normative claims to TOML metadata, ordering to outline.toml, current commit SHAs/FTS5/graph queries to the transient DB, compiled prose to the compiler, and sign-off strictly to the human gate."
+tags = ["boundaries", "decision"]
+
+[review]
+normative_hash = "sha256:a19a723a2eb7c8cadf820ee613c04cf5d20b2db0c90671a2efa790f9bd1cebdb"
+
+[authorship]
+origin_author = "agent:dogfood-arch-spec"
+source_system = "mcp"
+
+[[provenance]]
+source_type = "legacy_html"
+ref = "docs/git_backed_requirements_structured_document_architecture_specification.html"
+source_hash = "sha256:90ba22cd6ba156db683c945cfaae561a3af60aee50fc55a0ee217730f19385ec"
+excerpt_locator = "§01 Executive Strategy & Design Principles / Responsibility Matrix / Table 1"
+
+[[links]]
+relation = "justified_by"
+target = "ARCH-157PTB9Q"
+
+[[links]]
+relation = "justified_by"
+target = "ARCH-C89JBJTJ"
+
+[[links]]
+relation = "justified_by"
+target = "ARCH-KDCC88VS"
+
+[[links]]
+relation = "justified_by"
+target = "ARCH-T7B0BC7B"
+
+[[links]]
+relation = "justified_by"
+target = "ARCH-VB0AZXG8"

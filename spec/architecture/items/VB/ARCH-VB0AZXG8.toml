@@ -1,0 +1,22 @@
+#:schema ../../../../.doctree/schemas/core-item.v1.schema.json
+schema_version = "1.0"
+id = "ARCH-VB0AZXG8"
+doc = "architecture"
+kind = "principle"
+status = "proposed"
+title = "Identity Is Independent of Hierarchy"
+statement = "Permanent opaque IDs identify normative meaning rather than document position; display numbers such as §3.3 or DoD #5 are computed strictly at render time from outline.toml."
+tags = ["identity", "principle"]
+
+[review]
+normative_hash = "sha256:d0d979799544b6be5bbed9001cf6ba8f76fc7891fe79206f5fbbd68658d05b8b"
+
+[authorship]
+origin_author = "agent:dogfood-arch-spec"
+source_system = "mcp"
+
+[[provenance]]
+source_type = "legacy_html"
+ref = "docs/git_backed_requirements_structured_document_architecture_specification.html"
+source_hash = "sha256:90ba22cd6ba156db683c945cfaae561a3af60aee50fc55a0ee217730f19385ec"
+excerpt_locator = "§01 Executive Strategy & Design Principles / Identity != Hierarchy"

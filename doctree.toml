@@ -1,0 +1,41 @@
+#:schema .doctree/schemas/config.v1.schema.json
+
+[project]
+name = "doctree"
+schema_version = "1.0"
+
+[id]
+strategy = "crockford_base32"
+length = 8
+
+[storage]
+shard_depth = 2
+format_on_write = true
+line_endings = "lf"
+
+[hash]
+algorithm = "sha256"
+normative_fields = ["kind", "title", "statement", "normative_notes"]
+unicode_normalization = "NFKC"
+
+[database]
+backend = "sqlite"
+sqlite_path = ".cache/doctree.db"
+
+[mcp]
+read_only = false
+worktree_root = ".worktrees"
+branch_prefix = "doctree-agent/"
+max_response_bytes = 65536
+forbidden_fields = ["review.reviewed_hash", "review.ratified_by", "review.ratified_at"]
+
+[render]
+targets = ["markdown", "html"]
+output_dir = "spec/generated"
+forbid_volatile_fields = true
+
+[validation]
+reject_orphans = true
+reject_cycles = true
+require_verification_for = ["invariant"]
+forbid_links_to_tombstones = true

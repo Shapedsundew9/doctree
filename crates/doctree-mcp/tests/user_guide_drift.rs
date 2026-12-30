@@ -1,5 +1,5 @@
 //! Drift check ensuring `docs/user-guide.html` matches the live `doctree-mcp`
-//! read-only (12) and read-write (19) tool routers.
+//! read-only (14) and read-write (23) tool routers.
 
 use std::collections::BTreeSet;
 use std::fs;
@@ -78,6 +78,6 @@ fn user_guide_mcp_tools_match_server_routers() {
         doc_all, actual_all,
         "docs/user-guide.html full MCP tool list drifted from DoctreeMcpServer::build_tool_router(false)"
     );
-    assert_eq!(doc_read.len(), 12, "expected 12 read tools");
-    assert_eq!(doc_write.len(), 7, "expected 7 write tools");
+    assert_eq!(doc_read.len(), 14, "expected 14 read tools");
+    assert_eq!(doc_write.len(), 9, "expected 9 write tools");
 }

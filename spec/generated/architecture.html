@@ -1,0 +1,1230 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Git-Backed Requirements &amp; Structured Document Architecture Specification</title>
+  <style>
+    :root {
+      --bg: #ffffff;
+      --surface: #f8fafc;
+      --border: #e2e8f0;
+      --text: #0f172a;
+      --muted: #475569;
+      --accent: #1d4ed8;
+      --code-bg: #f1f5f9;
+      --badge-kind-bg: #eff6ff;
+      --badge-kind-fg: #1e40af;
+      --badge-proposed-bg: #fef3c7;
+      --badge-proposed-fg: #92400e;
+      --badge-draft-bg: #e2e8f0;
+      --badge-draft-fg: #334155;
+      --badge-deprecated-bg: #fee2e2;
+      --badge-deprecated-fg: #991b1b;
+      --badge-tombstone-bg: #f3e8ff;
+      --badge-tombstone-fg: #6b21a8;
+      --notice-deprecated-bg: #fef2f2;
+      --notice-deprecated-border: #dc2626;
+    }
+    @media (prefers-color-scheme: dark) {
+      :root {
+        --bg: #0f172a;
+        --surface: #1e293b;
+        --border: #334155;
+        --text: #e2e8f0;
+        --muted: #94a3b8;
+        --accent: #60a5fa;
+        --code-bg: #0b1120;
+        --badge-kind-bg: #1e3a8a;
+        --badge-kind-fg: #bfdbfe;
+        --badge-proposed-bg: #451a03;
+        --badge-proposed-fg: #fcd34d;
+        --badge-draft-bg: #334155;
+        --badge-draft-fg: #cbd5e1;
+        --badge-deprecated-bg: #450a0a;
+        --badge-deprecated-fg: #fca5a5;
+        --badge-tombstone-bg: #3b0764;
+        --badge-tombstone-fg: #d8b4fe;
+        --notice-deprecated-bg: #2a1215;
+        --notice-deprecated-border: #ef4444;
+      }
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0 auto;
+      max-width: 68rem;
+      padding: 2rem 1.25rem 4rem;
+      background: var(--bg);
+      color: var(--text);
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      line-height: 1.6;
+    }
+    a { color: var(--accent); text-decoration: none; }
+    a:hover { text-decoration: underline; }
+    code {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      font-size: 0.9em;
+      background: var(--code-bg);
+      padding: 0.1rem 0.35rem;
+      border-radius: 0.25rem;
+    }
+    .doc-header {
+      border-bottom: 2px solid var(--border);
+      padding-bottom: 1rem;
+      margin-bottom: 1.5rem;
+    }
+    .doc-header h1 { margin: 0 0 0.25rem; font-size: 2rem; line-height: 1.25; }
+    .doc-subtitle { margin: 0; color: var(--muted); font-size: 0.95rem; }
+    .toc {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 0.5rem;
+      padding: 1rem 1.25rem;
+      margin-bottom: 2rem;
+    }
+    .toc h2 { margin: 0 0 0.5rem; font-size: 1rem; text-transform: uppercase; letter-spacing: 0.04em; color: var(--muted); }
+    .toc-list { margin: 0.25rem 0; padding-left: 1.25rem; }
+    .doc-section { margin-top: 2rem; }
+    .section-heading {
+      border-bottom: 1px solid var(--border);
+      padding-bottom: 0.35rem;
+      display: flex;
+      align-items: baseline;
+      gap: 0.4rem;
+    }
+    .anchor-link { color: var(--muted); font-weight: 400; font-size: 0.85em; opacity: 0.6; }
+    .anchor-link:hover { opacity: 1; }
+    .num { font-weight: 700; color: var(--accent); }
+    .item-list { display: flex; flex-direction: column; gap: 0.9rem; margin-top: 1rem; }
+    .item-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 0.5rem;
+      padding: 0.9rem 1.1rem;
+      scroll-margin-top: 1rem;
+    }
+    .item-card.status-proposed { border-left: 4px solid #d97706; }
+    .item-card.status-deprecated { border-left: 4px solid #dc2626; }
+    .item-card.status-draft { border-left: 4px dashed var(--muted); opacity: 0.9; }
+    .item-header { display: flex; flex-wrap: wrap; align-items: center; gap: 0.45rem; margin-bottom: 0.4rem; }
+    .item-title { font-size: 1.02rem; }
+    .item-statement { margin: 0.25rem 0 0.5rem; white-space: pre-wrap; }
+    .item-statement p, .item-meta p { margin: 0.35rem 0; white-space: pre-wrap; }
+    .item-statement p:first-child, .item-meta p:first-child { margin-top: 0; }
+    .item-statement p:last-child, .item-meta p:last-child { margin-bottom: 0; }
+    .item-meta { margin: 0.3rem 0; font-size: 0.9rem; color: var(--muted); }
+    .code-block {
+      margin: 0.6rem 0;
+      padding: 0.75rem 0.9rem;
+      background: var(--code-bg);
+      border: 1px solid var(--border);
+      border-radius: 0.375rem;
+      overflow-x: auto;
+      white-space: pre;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      font-size: 0.86rem;
+      line-height: 1.5;
+      color: var(--text);
+    }
+    .code-block code {
+      background: transparent;
+      padding: 0;
+      border-radius: 0;
+      font-size: inherit;
+    }
+    .diagram-block {
+      margin: 0.75rem 0;
+      padding: 0.75rem 0.9rem;
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 0.5rem;
+      white-space: normal;
+    }
+    .diagram-block figcaption {
+      font-size: 0.78rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      color: var(--muted);
+      margin-bottom: 0.45rem;
+    }
+    .diagram-block .code-block { margin: 0; }
+    .badge {
+      display: inline-block;
+      font-size: 0.72rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.03em;
+      padding: 0.1rem 0.45rem;
+      border-radius: 999px;
+      background: var(--badge-draft-bg);
+      color: var(--badge-draft-fg);
+    }
+    .badge-kind { background: var(--badge-kind-bg); color: var(--badge-kind-fg); }
+    .badge-proposed { background: var(--badge-proposed-bg); color: var(--badge-proposed-fg); }
+    .badge-draft { background: var(--badge-draft-bg); color: var(--badge-draft-fg); }
+    .badge-deprecated { background: var(--badge-deprecated-bg); color: var(--badge-deprecated-fg); }
+    .badge-active { background: var(--badge-kind-bg); color: var(--badge-kind-fg); }
+    .badge-split, .badge-merged, .badge-retired {
+      background: var(--badge-tombstone-bg);
+      color: var(--badge-tombstone-fg);
+    }
+    .tag {
+      display: inline-block;
+      font-size: 0.8rem;
+      background: var(--code-bg);
+      border: 1px solid var(--border);
+      padding: 0.05rem 0.4rem;
+      border-radius: 0.25rem;
+    }
+    .link-chip { margin-right: 0.5rem; }
+    .notice-deprecated {
+      margin: 0.6rem 0;
+      padding: 0.6rem 0.85rem;
+      background: var(--notice-deprecated-bg);
+      border-left: 3px solid var(--notice-deprecated-border);
+      border-radius: 0.25rem;
+      font-size: 0.92rem;
+    }
+    .table-wrap { overflow-x: auto; margin-top: 1rem; }
+    .spec-table { width: 100%; border-collapse: collapse; font-size: 0.92rem; }
+    .spec-table th, .spec-table td {
+      border: 1px solid var(--border);
+      padding: 0.55rem 0.7rem;
+      text-align: left;
+      vertical-align: top;
+    }
+    .spec-table thead th { background: var(--surface); font-weight: 600; }
+    .spec-table tr.item-row { scroll-margin-top: 1rem; }
+    .spec-table tr.status-proposed { background: color-mix(in srgb, var(--badge-proposed-bg) 25%, transparent); }
+    .spec-table tr.status-deprecated { background: color-mix(in srgb, var(--badge-deprecated-bg) 25%, transparent); }
+    .tombstone-card {
+      background: var(--surface);
+      border: 1px dashed var(--border);
+      border-radius: 0.5rem;
+      padding: 0.8rem 1.05rem;
+      margin-bottom: 0.75rem;
+      scroll-margin-top: 1rem;
+    }
+    .doc-footer {
+      margin-top: 3rem;
+      padding-top: 1rem;
+      border-top: 1px solid var(--border);
+      font-size: 0.85rem;
+      color: var(--muted);
+    }
+    @media print {
+      body { max-width: none; padding: 0; }
+      .item-card, .tombstone-card { break-inside: avoid; }
+    }
+  </style>
+</head>
+<body>
+  <header class="doc-header">
+    <h1>Git-Backed Requirements &amp; Structured Document Architecture Specification</h1>
+    <p class="doc-subtitle">doctree · Document <code>architecture</code> · Prefix <code>ARCH</code></p>
+  </header>
+  <nav class="toc" aria-label="Table of contents">
+    <h2>Contents</h2>
+    <ul class="toc-list">
+  <li>
+    <a href="#sec-01-strategy"><span class="num">§1</span> Executive Strategy &amp; Design Principles</a>
+  </li>
+  <li>
+    <a href="#sec-02-architecture"><span class="num">§2</span> System Architecture &amp; Component Boundaries</a>
+  </li>
+  <li>
+    <a href="#sec-03-identity-hashing"><span class="num">§3</span> Identifier Strategy, Lifecycle &amp; Semantic Hashing</a>
+  </li>
+  <li>
+    <a href="#sec-04-schema"><span class="num">§4</span> Extensible TOML Schema Specification</a>
+  </li>
+  <li>
+    <a href="#sec-05-scaling"><span class="num">§5</span> Repository Folder Structure &amp; Scaling Layout</a>
+  </li>
+  <li>
+    <a href="#sec-06-config"><span class="num">§6</span> Configuration &amp; Discovery</a>
+  </li>
+  <li>
+    <a href="#sec-07-database"><span class="num">§7</span> Transient Database Schema &amp; Sync Architecture</a>
+  </li>
+  <li>
+    <a href="#sec-08-mcp"><span class="num">§8</span> MCP Interface Contract (Read&#x2f;Write Separation)</a>
+  </li>
+  <li>
+    <a href="#sec-09-ci-governance"><span class="num">§9</span> Deterministic Compilation, CI Validation &amp; Governance</a>
+  </li>
+  <li>
+    <a href="#sec-10-roadmap"><span class="num">§10</span> Rust Implementation Blueprint &amp; Phased Roadmap</a>
+  </li>
+</ul>
+  </nav>
+  <main>
+<section id="sec-01-strategy" class="doc-section depth-0">
+  <h2 class="section-heading">
+<span class="num">§1</span> Executive Strategy &amp; Design Principles
+    <a class="anchor-link" href="#sec-01-strategy" aria-label="Link to section Executive Strategy &amp; Design Principles">#</a>
+  </h2>
+    <div class="item-list">
+      <article id="ARCH-VQQ7YK6Y" class="item-card status-proposed">
+        <header class="item-header">
+<span class="num">§1.1</span>          <a class="item-id" href="#ARCH-VQQ7YK6Y"><code>ARCH-VQQ7YK6Y</code></a>
+          <span class="badge badge-kind">problem</span>
+<span class="badge badge-proposed">Proposed</span>          <strong class="item-title">Fused Specification Document Degradation</strong>
+        </header>
+        <div class="item-statement">Large engineering specifications degrade rapidly when identity, hierarchy, prose formatting, authorship metadata, and query indices are fused into a single mutable document.</div>
+        <p class="item-meta">
+          <strong>Tags:</strong>
+<span class="tag">architecture</span> <span class="tag">problem</span>        </p>
+      </article>
+      <article id="ARCH-XQDBAQTQ" class="item-card status-proposed">
+        <header class="item-header">
+<span class="num">§1.2</span>          <a class="item-id" href="#ARCH-XQDBAQTQ"><code>ARCH-XQDBAQTQ</code></a>
+          <span class="badge badge-kind">goal</span>
+<span class="badge badge-proposed">Proposed</span>          <strong class="item-title">Decoupled Git-Backed Docs-as-Code Architecture</strong>
+        </header>
+        <div class="item-statement">Separate a Git-tracked TOML system of record from a disposable indexed read model, a deterministic pure-Rust compiler, and an asymmetric MCP server so humans and AI agents collaborate without raw-tree grepping or self-approved requirement changes.</div>
+        <p class="item-meta">
+          <strong>Links:</strong>
+<span class="link-chip"><code>justified_by</code> → <a href="#ARCH-VQQ7YK6Y"><code>ARCH-VQQ7YK6Y</code></a></span>        </p>
+        <p class="item-meta">
+          <strong>Tags:</strong>
+<span class="tag">architecture</span> <span class="tag">goal</span>        </p>
+      </article>
+      <article id="ARCH-VB0AZXG8" class="item-card status-proposed">
+        <header class="item-header">
+<span class="num">§1.3</span>          <a class="item-id" href="#ARCH-VB0AZXG8"><code>ARCH-VB0AZXG8</code></a>
+          <span class="badge badge-kind">principle</span>
+<span class="badge badge-proposed">Proposed</span>          <strong class="item-title">Identity Is Independent of Hierarchy</strong>
+        </header>
+        <div class="item-statement">Permanent opaque IDs identify normative meaning rather than document position; display numbers such as §3.3 or DoD #5 are computed strictly at render time from outline.toml.</div>
+        <p class="item-meta">
+          <strong>Tags:</strong>
+<span class="tag">identity</span> <span class="tag">principle</span>        </p>
+      </article>
+      <article id="ARCH-157PTB9Q" class="item-card status-proposed">
+        <header class="item-header">
+<span class="num">§1.4</span>          <a class="item-id" href="#ARCH-157PTB9Q"><code>ARCH-157PTB9Q</code></a>
+          <span class="badge badge-kind">principle</span>
+<span class="badge badge-proposed">Proposed</span>          <strong class="item-title">Git History Is Distinct from Semantics</strong>
+        </header>
+        <div class="item-statement">Git tracks byte storage history, commits, and pull requests, while normative meaning, origin authorship, provenance, typed links, and review hashes live explicitly in item TOML metadata.</div>
+        <p class="item-meta">
+          <strong>Tags:</strong>
+<span class="tag">git</span> <span class="tag">principle</span>        </p>
+      </article>
+      <article id="ARCH-C89JBJTJ" class="item-card status-proposed">
+        <header class="item-header">
+<span class="num">§1.5</span>          <a class="item-id" href="#ARCH-C89JBJTJ"><code>ARCH-C89JBJTJ</code></a>
+          <span class="badge badge-kind">principle</span>
+<span class="badge badge-proposed">Proposed</span>          <strong class="item-title">One File Per Atomic Item</strong>
+        </header>
+        <div class="item-statement">Isolating each atomic claim in its own TOML file minimizes concurrent merge conflicts across branches and parallel agent worktrees while preserving clean per-item Git history.</div>
+        <p class="item-meta">
+          <strong>Links:</strong>
+<span class="link-chip"><code>justified_by</code> → <a href="#ARCH-NVGTC7ZQ"><code>ARCH-NVGTC7ZQ</code></a></span>        </p>
+        <p class="item-meta">
+          <strong>Tags:</strong>
+<span class="tag">principle</span> <span class="tag">storage</span>        </p>
+      </article>
+      <article id="ARCH-T7B0BC7B" class="item-card status-proposed">
+        <header class="item-header">
+<span class="num">§1.6</span>          <a class="item-id" href="#ARCH-T7B0BC7B"><code>ARCH-T7B0BC7B</code></a>
+          <span class="badge badge-kind">principle</span>
+<span class="badge badge-proposed">Proposed</span>          <strong class="item-title">Single Source of Truth</strong>
+        </header>
+        <div class="item-statement">Generated Markdown&#x2f;HTML artifacts and database rows are strictly derived projections; operators must never hand-edit compiled outputs or write directly to SQLite, rebuilding from Git HEAD at any time.</div>
+        <p class="item-meta">
+          <strong>Tags:</strong>
+<span class="tag">compiler</span> <span class="tag">principle</span>        </p>
+      </article>
+      <article id="ARCH-KDCC88VS" class="item-card status-proposed">
+        <header class="item-header">
+<span class="num">§1.7</span>          <a class="item-id" href="#ARCH-KDCC88VS"><code>ARCH-KDCC88VS</code></a>
+          <span class="badge badge-kind">principle</span>
+<span class="badge badge-proposed">Proposed</span>          <strong class="item-title">Asymmetric MCP and Human Ratification Gate</strong>
+        </header>
+        <div class="item-statement">AI agents read freely from the transient database and propose edits only inside isolated Git worktrees; advancing reviewed_hash or ratifying sign-off requires a human gate.</div>
+        <p class="item-meta">
+          <strong>Tags:</strong>
+<span class="tag">governance</span> <span class="tag">mcp</span> <span class="tag">principle</span>        </p>
+      </article>
+      <article id="ARCH-NVGTC7ZQ" class="item-card status-proposed">
+        <header class="item-header">
+<span class="num">§1.8</span>          <a class="item-id" href="#ARCH-NVGTC7ZQ"><code>ARCH-NVGTC7ZQ</code></a>
+          <span class="badge badge-kind">rationale</span>
+<span class="badge badge-proposed">Proposed</span>          <strong class="item-title">Why TOML Replaces YAML in Rust</strong>
+        </header>
+        <div class="item-statement">TOML replaces YAML (as pioneered by Doorstop) to provide strict native serde typing and deterministic table syntax while eliminating YAML 1.1 implicit coercion bugs such as unquoted yes, no, on, or 1.10 silently becoming booleans or floats.</div>
+        <p class="item-meta">
+          <strong>Tags:</strong>
+<span class="tag">rationale</span> <span class="tag">toml</span>        </p>
+      </article>
+      <article id="ARCH-DDQPRW76" class="item-card status-proposed">
+        <header class="item-header">
+<span class="num">§1.9</span>          <a class="item-id" href="#ARCH-DDQPRW76"><code>ARCH-DDQPRW76</code></a>
+          <span class="badge badge-kind">decision</span>
+<span class="badge badge-proposed">Proposed</span>          <strong class="item-title">Concern Ownership Matrix</strong>
+        </header>
+        <div class="item-statement">Assign revision history and PR workflow to Git, permanent IDs&#x2f;authorship&#x2f;provenance&#x2f;normative claims to TOML metadata, ordering to outline.toml, current commit SHAs&#x2f;FTS5&#x2f;graph queries to the transient DB, compiled prose to the compiler, and sign-off strictly to the human gate.</div>
+        <p class="item-meta">
+          <strong>Links:</strong>
+<span class="link-chip"><code>justified_by</code> → <a href="#ARCH-157PTB9Q"><code>ARCH-157PTB9Q</code></a></span> <span class="link-chip"><code>justified_by</code> → <a href="#ARCH-C89JBJTJ"><code>ARCH-C89JBJTJ</code></a></span> <span class="link-chip"><code>justified_by</code> → <a href="#ARCH-KDCC88VS"><code>ARCH-KDCC88VS</code></a></span> <span class="link-chip"><code>justified_by</code> → <a href="#ARCH-T7B0BC7B"><code>ARCH-T7B0BC7B</code></a></span> <span class="link-chip"><code>justified_by</code> → <a href="#ARCH-VB0AZXG8"><code>ARCH-VB0AZXG8</code></a></span>        </p>
+        <p class="item-meta">
+          <strong>Tags:</strong>
+<span class="tag">boundaries</span> <span class="tag">decision</span>        </p>
+      </article>
+    </div>
+</section><section id="sec-02-architecture" class="doc-section depth-0">
+  <h2 class="section-heading">
+<span class="num">§2</span> System Architecture &amp; Component Boundaries
+    <a class="anchor-link" href="#sec-02-architecture" aria-label="Link to section System Architecture &amp; Component Boundaries">#</a>
+  </h2>
+    <div class="item-list">
+      <article id="ARCH-AGNNPED7" class="item-card status-proposed">
+        <header class="item-header">
+<span class="num">§2.1</span>          <a class="item-id" href="#ARCH-AGNNPED7"><code>ARCH-AGNNPED7</code></a>
+          <span class="badge badge-kind">invariant</span>
+<span class="badge badge-proposed">Proposed</span>          <strong class="item-title">Strict Directional Component Boundaries</strong>
+        </header>
+        <div class="item-statement">The canonical Git repository shall hold only human-reviewable TOML files and JSON Schemas; both compiled documentation outputs and query databases shall be reproducible projections of Git state.</div>
+        <p class="item-meta">
+          <strong>Links:</strong>
+<span class="link-chip"><code>justified_by</code> → <a href="#ARCH-T7B0BC7B"><code>ARCH-T7B0BC7B</code></a></span> <span class="link-chip"><code>verified_by</code> → <a href="#ARCH-K68PN10S"><code>ARCH-K68PN10S</code></a></span>        </p>
+        <p class="item-meta">
+          <strong>Tags:</strong>
+<span class="tag">architecture</span> <span class="tag">invariant</span>        </p>
+      </article>
+      <article id="ARCH-5K4FPTQH" class="item-card status-proposed">
+        <header class="item-header">
+<span class="num">§2.2</span>          <a class="item-id" href="#ARCH-5K4FPTQH"><code>ARCH-5K4FPTQH</code></a>
+          <span class="badge badge-kind">invariant</span>
+<span class="badge badge-proposed">Proposed</span>          <strong class="item-title">No Self-Referential Commit SHA in Item Files</strong>
+        </header>
+        <div class="item-statement">Item TOML files shall never store their own Git commit SHA; commit metadata (last_commit_sha, last_commit_at, first_commit_sha, last_committer) shall be populated externally at index time inside the transient git_provenance table.</div>
+<p class="item-meta"><strong>Rationale:</strong> Writing a commit SHA into a file immediately alters its bytes and invalidates the SHA (circular hash trap).</p>        <p class="item-meta">
+          <strong>Links:</strong>
+<span class="link-chip"><code>justified_by</code> → <a href="#ARCH-157PTB9Q"><code>ARCH-157PTB9Q</code></a></span> <span class="link-chip"><code>verified_by</code> → <a href="#ARCH-K68PN10S"><code>ARCH-K68PN10S</code></a></span>        </p>
+        <p class="item-meta">
+          <strong>Tags:</strong>
+<span class="tag">git</span> <span class="tag">invariant</span> <span class="tag">provenance</span>        </p>
+      </article>
+      <article id="ARCH-C913AR86" class="item-card status-proposed">
+        <header class="item-header">
+<span class="num">§2.3</span>          <a class="item-id" href="#ARCH-C913AR86"><code>ARCH-C913AR86</code></a>
+          <span class="badge badge-kind">decision</span>
+<span class="badge badge-proposed">Proposed</span>          <strong class="item-title">Six-Layer Crate Decomposition</strong>
+        </header>
+        <div class="item-statement">Organize the system into six bounded layers: Authoring &amp; Git, Pure Rust Core Engine (spec-core), Deterministic Compiler Pass (spec-render), Transient Read-Model Database (spec-store-*), MCP Server Boundary (spec-mcp), and External CI &amp; Ratification Gate.</div>
+        <p class="item-meta">
+          <strong>Links:</strong>
+<span class="link-chip"><code>justified_by</code> → <a href="#ARCH-XQDBAQTQ"><code>ARCH-XQDBAQTQ</code></a></span>        </p>
+        <p class="item-meta">
+          <strong>Tags:</strong>
+<span class="tag">crates</span> <span class="tag">decision</span>        </p>
+      </article>
+      <article id="ARCH-95VTJ4YF" class="item-card status-proposed">
+        <header class="item-header">
+<span class="num">§2.4</span>          <a class="item-id" href="#ARCH-95VTJ4YF"><code>ARCH-95VTJ4YF</code></a>
+          <span class="badge badge-kind">requirement</span>
+<span class="badge badge-proposed">Proposed</span>          <strong class="item-title">Strict Core Engine Responsibilities</strong>
+        </header>
+        <div class="item-statement">The core engine shall provide typed serde structs with #[serde(deny_unknown_fields)], canonical BTreeMap + LF formatting, Unicode NFKC normative hashing, link validation, and schema migration.</div>
+        <p class="item-meta">
+          <strong>Links:</strong>
+<span class="link-chip"><code>refines</code> → <a href="#ARCH-C913AR86"><code>ARCH-C913AR86</code></a></span>        </p>
+        <p class="item-meta">
+          <strong>Tags:</strong>
+<span class="tag">core</span> <span class="tag">requirement</span>        </p>
+      </article>
+      <article id="ARCH-04GS8H56" class="item-card status-proposed">
+        <header class="item-header">
+<span class="num">§2.5</span>          <a class="item-id" href="#ARCH-04GS8H56"><code>ARCH-04GS8H56</code></a>
+          <span class="badge badge-kind">requirement</span>
+<span class="badge badge-proposed">Proposed</span>          <strong class="item-title">Pure Deterministic Compiler Pass</strong>
+        </header>
+        <div class="item-statement">The compiler pass shall render generated Markdown and standalone HTML purely from outline.toml, validated items, and templates without injecting wall-clock timestamps, machine paths, or database rowids.</div>
+        <p class="item-meta">
+          <strong>Links:</strong>
+<span class="link-chip"><code>refines</code> → <a href="#ARCH-C913AR86"><code>ARCH-C913AR86</code></a></span>        </p>
+        <p class="item-meta">
+          <strong>Tags:</strong>
+<span class="tag">compiler</span> <span class="tag">requirement</span>        </p>
+      </article>
+      <article id="ARCH-K68PN10S" class="item-card status-proposed">
+        <header class="item-header">
+<span class="num">§2.6</span>          <a class="item-id" href="#ARCH-K68PN10S"><code>ARCH-K68PN10S</code></a>
+          <span class="badge badge-kind">verification</span>
+<span class="badge badge-proposed">Proposed</span>          <strong class="item-title">Projection Determinism and Provenance Separation Check</strong>
+        </header>
+        <div class="item-statement">Verify that item TOML schemas forbid commit SHA fields, cold database rebuilds populate git_provenance solely from Git history, and repeated compilations yield byte-identical outputs.</div>
+        <p class="item-meta">
+          <strong>Tags:</strong>
+<span class="tag">verification</span>        </p>
+      </article>
+      <article id="ARCH-GB0GQ55S" class="item-card status-proposed">
+        <header class="item-header">
+<span class="num">§2.7</span>          <a class="item-id" href="#ARCH-GB0GQ55S"><code>ARCH-GB0GQ55S</code></a>
+          <span class="badge badge-kind">note</span>
+<span class="badge badge-proposed">Proposed</span>          <strong class="item-title">End-to-End Architecture Diagram (Mermaid)</strong>
+        </header>
+        <div class="item-statement">Mermaid diagram distilled from Figure 1 showing human&#x2f;agent interaction, R&#x2f;W-asymmetric MCP boundary, Git system of record, pure-Rust compiler&#x2f;indexer pipeline, and transient read model.</div>
+<div class="item-meta"><strong>Notes:</strong> <figure class="diagram-block" data-diagram="mermaid"><figcaption>Mermaid Diagram</figcaption><pre class="code-block"><code class="language-mermaid">flowchart TD
+    HUMAN[&quot;Human Engineer (Editor, CLI, PR Review, ratify)&quot;]
+    AGENT[&quot;AI Agents (MCP Clients)&quot;]
+    subgraph MCP[&quot;spec-mcp Server Boundary (R&#x2f;W Asymmetry)&quot;]
+        READ[&quot;Read Surface (get_item, search_items, impact, zero writes)&quot;]
+        WRITE[&quot;Write Surface (Git worktree only, no DB, no reviewed_hash)&quot;]
+    end
+    subgraph GIT[&quot;System of Record (Git Repository)&quot;]
+        FILES[&quot;spec.toml, .spec&#x2f;schemas&#x2f;, outline.toml, items&#x2f;**.toml&quot;]
+        GATE[&quot;Human Ratification Gate (spec ratify CLI, CI, CODEOWNERS)&quot;]
+    end
+    subgraph PIPE[&quot;Pure Rust Compiler and Indexer Pipeline&quot;]
+        VAL[&quot;Parse and Validate (serde + JSON Schema)&quot;]
+        FMT[&quot;Canonical fmt (BTreeMap, LF only)&quot;]
+        REND[&quot;Doc Renderer (generated&#x2f;*.md and .html)&quot;]
+        IDX[&quot;Indexer (rayon + gix&#x2f;git2 -&gt; git_provenance &amp; suspect views)&quot;]
+    end
+    subgraph DB[&quot;Transient Materialized Read Model (.cache&#x2f;spec.db)&quot;]
+        SQLITE[&quot;SQLite (WAL, FTS5, Recursive CTEs, atomic rename swap)&quot;]
+        SCALE[&quot;Scale-Out Trait (PostgreSQL 19, pgvector, Neo4j, tks)&quot;]
+    end
+    HUMAN --&gt;|&quot;PR branch &#x2f; worktree commit&quot;| GIT
+    HUMAN --&gt; GATE
+    AGENT --&gt; READ
+    AGENT --&gt; WRITE
+    WRITE --&gt;|&quot;Isolated agent write (PR gated)&quot;| GIT
+    GATE --&gt; FILES
+    FILES --&gt; VAL
+    VAL --&gt; FMT
+    FMT --&gt; REND
+    FMT --&gt; IDX
+    IDX --&gt; SQLITE
+    SQLITE -.-&gt;|&quot;StorageBackend trait&quot;| SCALE
+    SQLITE --&gt;|&quot;read-only&quot;| READ</code></pre></figure></div>        <p class="item-meta">
+          <strong>Tags:</strong>
+<span class="tag">diagram</span> <span class="tag">mermaid</span>        </p>
+      </article>
+    </div>
+</section><section id="sec-03-identity-hashing" class="doc-section depth-0">
+  <h2 class="section-heading">
+<span class="num">§3</span> Identifier Strategy, Lifecycle &amp; Semantic Hashing
+    <a class="anchor-link" href="#sec-03-identity-hashing" aria-label="Link to section Identifier Strategy, Lifecycle &amp; Semantic Hashing">#</a>
+  </h2>
+    <div class="item-list">
+      <article id="ARCH-HSYD1N5J" class="item-card status-proposed">
+        <header class="item-header">
+<span class="num">§3.1</span>          <a class="item-id" href="#ARCH-HSYD1N5J"><code>ARCH-HSYD1N5J</code></a>
+          <span class="badge badge-kind">decision</span>
+<span class="badge badge-proposed">Proposed</span>          <strong class="item-title">8-Character Crockford Base32 Item Identifiers</strong>
+        </header>
+        <div class="item-statement">Identify items using &lt;DOC_PREFIX&gt;-&lt;CROCKFORD_BASE32_ID&gt; matching ^[A-Z][A-Z0-9]{1,5}-[0-9A-HJKMNP-TV-Z]{8}$ (40 bits entropy, ~1.1T namespace, 0.00455% birthday collision probability at 10,000 items, omitting I&#x2f;L&#x2f;O&#x2f;U).</div>
+        <p class="item-meta">
+          <strong>Links:</strong>
+<span class="link-chip"><code>justified_by</code> → <a href="#ARCH-VB0AZXG8"><code>ARCH-VB0AZXG8</code></a></span>        </p>
+        <p class="item-meta">
+          <strong>Tags:</strong>
+<span class="tag">decision</span> <span class="tag">identity</span>        </p>
+      </article>
+      <article id="ARCH-PSWYVWWD" class="item-card status-proposed">
+        <header class="item-header">
+<span class="num">§3.2</span>          <a class="item-id" href="#ARCH-PSWYVWWD"><code>ARCH-PSWYVWWD</code></a>
+          <span class="badge badge-kind">constraint</span>
+<span class="badge badge-proposed">Proposed</span>          <strong class="item-title">Neutral Document Prefixes Over Kind Prefixes</strong>
+        </header>
+        <div class="item-statement">Document prefixes must remain neutral (for example PV- or ARCH-) rather than encoding item kind (INV-, REQ-) so reclassifying an item never makes its permanent identifier misleading or breaks URLs.</div>
+        <p class="item-meta">
+          <strong>Links:</strong>
+<span class="link-chip"><code>justified_by</code> → <a href="#ARCH-VB0AZXG8"><code>ARCH-VB0AZXG8</code></a></span>        </p>
+        <p class="item-meta">
+          <strong>Tags:</strong>
+<span class="tag">constraint</span> <span class="tag">identity</span>        </p>
+      </article>
+      <article id="ARCH-4DY8JC7T" class="item-card status-proposed">
+        <header class="item-header">
+<span class="num">§3.3</span>          <a class="item-id" href="#ARCH-4DY8JC7T"><code>ARCH-4DY8JC7T</code></a>
+          <span class="badge badge-kind">invariant</span>
+<span class="badge badge-proposed">Proposed</span>          <strong class="item-title">Permanent Tombstone Retention and No ID Reuse</strong>
+        </header>
+        <div class="item-statement">Terminal lifecycle items (split, merged, retired) shall never be deleted from the repository and their identifiers shall never be reused; split items record split_into, merged items record superseded_by, and retired items record retired_reason.</div>
+        <p class="item-meta">
+          <strong>Links:</strong>
+<span class="link-chip"><code>justified_by</code> → <a href="#ARCH-157PTB9Q"><code>ARCH-157PTB9Q</code></a></span> <span class="link-chip"><code>verified_by</code> → <a href="#ARCH-82WY8K71"><code>ARCH-82WY8K71</code></a></span>        </p>
+        <p class="item-meta">
+          <strong>Tags:</strong>
+<span class="tag">invariant</span> <span class="tag">lifecycle</span> <span class="tag">tombstone</span>        </p>
+      </article>
+      <article id="ARCH-QRY8N6C4" class="item-card status-proposed">
+        <header class="item-header">
+<span class="num">§3.4</span>          <a class="item-id" href="#ARCH-QRY8N6C4"><code>ARCH-QRY8N6C4</code></a>
+          <span class="badge badge-kind">requirement</span>
+<span class="badge badge-proposed">Proposed</span>          <strong class="item-title">Strict Item Lifecycle State Machine</strong>
+        </header>
+        <div class="item-statement">The validator shall enforce allowed status transitions across draft, proposed, active, deprecated, split, merged, and retired, hiding draft items unless --include-drafts is requested and rendering proposed items with an amber badge.</div>
+        <p class="item-meta">
+          <strong>Tags:</strong>
+<span class="tag">lifecycle</span> <span class="tag">requirement</span>        </p>
+      </article>
+      <article id="ARCH-JF34VZFW" class="item-card status-proposed">
+        <header class="item-header">
+<span class="num">§3.5</span>          <a class="item-id" href="#ARCH-JF34VZFW"><code>ARCH-JF34VZFW</code></a>
+          <span class="badge badge-kind">requirement</span>
+<span class="badge badge-proposed">Proposed</span>          <strong class="item-title">Six-Step Canonical Normative SHA-256 Pipeline</strong>
+        </header>
+        <div class="item-statement">The core engine shall compute review.normative_hash by selecting normative fields (kind, title, statement, normative_notes, and schema-marked normative extensions), applying Unicode NFKC, normalizing CRLF&#x2f;CR to LF and trimming trailing&#x2f;boundary whitespace, canonically serializing in sorted key order, hashing UTF-8 bytes with SHA-256, and encoding as sha256:&lt;64-lowercase-hex&gt;.</div>
+        <p class="item-meta">
+          <strong>Links:</strong>
+<span class="link-chip"><code>derives_from</code> → <a href="#ARCH-157PTB9Q"><code>ARCH-157PTB9Q</code></a></span> <span class="link-chip"><code>verified_by</code> → <a href="#ARCH-82WY8K71"><code>ARCH-82WY8K71</code></a></span>        </p>
+        <p class="item-meta">
+          <strong>Tags:</strong>
+<span class="tag">hashing</span> <span class="tag">requirement</span>        </p>
+      </article>
+      <article id="ARCH-47KY2GPV" class="item-card status-proposed">
+        <header class="item-header">
+<span class="num">§3.6</span>          <a class="item-id" href="#ARCH-47KY2GPV"><code>ARCH-47KY2GPV</code></a>
+          <span class="badge badge-kind">constraint</span>
+<span class="badge badge-proposed">Proposed</span>          <strong class="item-title">Cosmetic Fields Excluded from Normative Hash</strong>
+        </header>
+        <div class="item-statement">Tags, meta.labels, TOML formatting and comments, links, authorship, non-normative rationale, provenance, review.reviewed_hash, and render-time heading numbers must be excluded from the normative hash preimage.</div>
+        <p class="item-meta">
+          <strong>Links:</strong>
+<span class="link-chip"><code>derives_from</code> → <a href="#ARCH-JF34VZFW"><code>ARCH-JF34VZFW</code></a></span>        </p>
+        <p class="item-meta">
+          <strong>Tags:</strong>
+<span class="tag">constraint</span> <span class="tag">hashing</span>        </p>
+      </article>
+      <article id="ARCH-82WY8K71" class="item-card status-proposed">
+        <header class="item-header">
+<span class="num">§3.7</span>          <a class="item-id" href="#ARCH-82WY8K71"><code>ARCH-82WY8K71</code></a>
+          <span class="badge badge-kind">verification</span>
+<span class="badge badge-proposed">Proposed</span>          <strong class="item-title">Lifecycle Tombstone and Hash Sensitivity Tests</strong>
+        </header>
+        <div class="item-statement">Verify that cosmetic edits (whitespace, comments, tags, outline reordering) keep normative_hash invariant, normative edits flag dependent links in v_suspect_links, and terminal tombstone transitions never delete item files or allow ID reuse.</div>
+        <p class="item-meta">
+          <strong>Tags:</strong>
+<span class="tag">hashing</span> <span class="tag">lifecycle</span> <span class="tag">verification</span>        </p>
+      </article>
+      <article id="ARCH-8M2Y9964" class="item-card status-proposed">
+        <header class="item-header">
+<span class="num">§3.8</span>          <a class="item-id" href="#ARCH-8M2Y9964"><code>ARCH-8M2Y9964</code></a>
+          <span class="badge badge-kind">note</span>
+<span class="badge badge-proposed">Proposed</span>          <strong class="item-title">Identity vs. Hierarchy Graph (Mermaid)</strong>
+        </header>
+        <div class="item-statement">Mermaid diagram distilled from Figure 2 showing position-free TOML item files decoupled from outline.toml display numbering and linked by typed traceability edges.</div>
+<div class="item-meta"><strong>Notes:</strong> <figure class="diagram-block" data-diagram="mermaid"><figcaption>Mermaid Diagram</figcaption><pre class="code-block"><code class="language-mermaid">flowchart LR
+    subgraph TREE[&quot;Hierarchy Tree (outline.toml)&quot;]
+        DOC[&quot;Project Vision Doc&quot;]
+        S1[&quot;Sec 1 The Problem&quot;]
+        S3[&quot;Sec 3 Hardware Invariants&quot;]
+        S6[&quot;Sec 6 Definition of Done&quot;]
+        DOC --&gt; S1
+        DOC --&gt; S3
+        DOC --&gt; S6
+    end
+    subgraph ITEMS[&quot;Position-Free Item Files (items&#x2f;)&quot;]
+        P[&quot;PV-3F9A2K7M.toml (problem)&quot;]
+        I[&quot;PV-7K2M9P4X.toml (invariant)&quot;]
+        R[&quot;PV-5M8P2R6C.toml (rationale)&quot;]
+        V[&quot;PV-9R4T6W1N.toml (verification)&quot;]
+        T[&quot;PV-1B5C8D2Q.toml (split tombstone)&quot;]
+    end
+    S1 -.-&gt; P
+    S3 -.-&gt; I
+    S6 -.-&gt; V
+    I --&gt;|&quot;justified_by&quot;| R
+    I --&gt;|&quot;verified_by&quot;| V
+    T --&gt;|&quot;superseded_by&quot;| I</code></pre></figure></div>        <p class="item-meta">
+          <strong>Tags:</strong>
+<span class="tag">diagram</span> <span class="tag">mermaid</span>        </p>
+      </article>
+      <article id="ARCH-1PGEQ6KS" class="item-card status-proposed">
+        <header class="item-header">
+<span class="num">§3.9</span>          <a class="item-id" href="#ARCH-1PGEQ6KS"><code>ARCH-1PGEQ6KS</code></a>
+          <span class="badge badge-kind">note</span>
+<span class="badge badge-proposed">Proposed</span>          <strong class="item-title">Semantic Hash and Suspect-Link Flow (Mermaid)</strong>
+        </header>
+        <div class="item-statement">Mermaid diagram distilled from Figure 3 illustrating clean state, normative edit, automatic suspect flagging via v_suspect_links, and human-only approval clearance.</div>
+<div class="item-meta"><strong>Notes:</strong> <figure class="diagram-block" data-diagram="mermaid"><figcaption>Mermaid Diagram</figcaption><pre class="code-block"><code class="language-mermaid">flowchart LR
+    A[&quot;1. Clean State: PV-7K2M9P4X (a1f4...) == link target_hash (a1f4...), suspect = false&quot;]
+    B[&quot;2. Upstream Edit (Git): normative wording changes -&gt; new hash (9c2e...), ID unchanged&quot;]
+    C[&quot;3. Auto Suspect Flag: 9c2e... != a1f4... surfaced via v_suspect_links &amp; list_suspect_links&quot;]
+    D[&quot;4. Human Review Gate: approve-link &#x2f; ratify advances target_hash = 9c2e..., flag cleared&quot;]
+    A --&gt; B
+    B --&gt; C
+    C --&gt; D</code></pre></figure></div>        <p class="item-meta">
+          <strong>Tags:</strong>
+<span class="tag">diagram</span> <span class="tag">mermaid</span>        </p>
+      </article>
+    </div>
+</section><section id="sec-04-schema" class="doc-section depth-0">
+  <h2 class="section-heading">
+<span class="num">§4</span> Extensible TOML Schema Specification
+    <a class="anchor-link" href="#sec-04-schema" aria-label="Link to section Extensible TOML Schema Specification">#</a>
+  </h2>
+    <div class="item-list">
+      <article id="ARCH-Z9XRATFF" class="item-card status-proposed">
+        <header class="item-header">
+<span class="num">§4.1</span>          <a class="item-id" href="#ARCH-Z9XRATFF"><code>ARCH-Z9XRATFF</code></a>
+          <span class="badge badge-kind">requirement</span>
+<span class="badge badge-proposed">Proposed</span>          <strong class="item-title">Closed Core Schema with Controlled Extensions</strong>
+        </header>
+        <div class="item-statement">Every item TOML file shall conform to a strict closed core schema (#[serde(deny_unknown_fields)]) with required schema_version, id, doc, kind, status, title, statement, and authorship.origin_author fields, plus registered domain namespaces under [ext.&lt;domain&gt;].</div>
+        <p class="item-meta">
+          <strong>Links:</strong>
+<span class="link-chip"><code>refines</code> → <a href="#ARCH-95VTJ4YF"><code>ARCH-95VTJ4YF</code></a></span> <span class="link-chip"><code>refines</code> → <a href="#ARCH-V4VKQCJK"><code>ARCH-V4VKQCJK</code></a></span>        </p>
+        <p class="item-meta">
+          <strong>Tags:</strong>
+<span class="tag">requirement</span> <span class="tag">schema</span>        </p>
+      </article>
+      <article id="ARCH-P1639KTD" class="item-card status-proposed">
+        <header class="item-header">
+<span class="num">§4.2</span>          <a class="item-id" href="#ARCH-P1639KTD"><code>ARCH-P1639KTD</code></a>
+          <span class="badge badge-kind">decision</span>
+<span class="badge badge-proposed">Proposed</span>          <strong class="item-title">Array-of-Tables Link Edges for Per-Edge Hashes</strong>
+        </header>
+        <div class="item-statement">Represent traceability edges as [[links]] array-of-tables (relation, target, target_hash, reviewed_by, reviewed_at, note) canonically sorted by (relation, target) rather than flat string arrays, enabling directional suspect-link detection.</div>
+        <p class="item-meta">
+          <strong>Tags:</strong>
+<span class="tag">decision</span> <span class="tag">links</span> <span class="tag">schema</span>        </p>
+      </article>
+      <article id="ARCH-G9BKTBXH" class="item-card status-proposed">
+        <header class="item-header">
+<span class="num">§4.3</span>          <a class="item-id" href="#ARCH-G9BKTBXH"><code>ARCH-G9BKTBXH</code></a>
+          <span class="badge badge-kind">requirement</span>
+<span class="badge badge-proposed">Proposed</span>          <strong class="item-title">Explicit Authorship and Provenance Records</strong>
+        </header>
+        <div class="item-statement">Item schemas shall preserve immutable authorship.origin_author, optional contributors, source_system (e.g. human or mcp), and [[provenance]] entries capturing source_type, ref, optional source_hash, excerpt_locator, and captured_at.</div>
+        <p class="item-meta">
+          <strong>Links:</strong>
+<span class="link-chip"><code>justified_by</code> → <a href="#ARCH-157PTB9Q"><code>ARCH-157PTB9Q</code></a></span> <span class="link-chip"><code>refines</code> → <a href="#ARCH-Z9XRATFF"><code>ARCH-Z9XRATFF</code></a></span>        </p>
+        <p class="item-meta">
+          <strong>Tags:</strong>
+<span class="tag">provenance</span> <span class="tag">requirement</span>        </p>
+      </article>
+      <article id="ARCH-V4VKQCJK" class="item-card status-proposed">
+        <header class="item-header">
+<span class="num">§4.4</span>          <a class="item-id" href="#ARCH-V4VKQCJK"><code>ARCH-V4VKQCJK</code></a>
+          <span class="badge badge-kind">decision</span>
+<span class="badge badge-proposed">Proposed</span>          <strong class="item-title">Rust Structs as Authoritative Schema with JSON Schema Export</strong>
+        </header>
+        <div class="item-statement">Maintain Rust structs as the single authoritative schema definition and export Draft 2020-12 JSON Schemas via schemars for editor validation (Taplo via #:schema directives) alongside runtime serde and extension checks.</div>
+        <p class="item-meta">
+          <strong>Tags:</strong>
+<span class="tag">decision</span> <span class="tag">schema</span>        </p>
+      </article>
+      <article id="ARCH-ECMR5DS2" class="item-card status-proposed">
+        <header class="item-header">
+<span class="num">§4.5</span>          <a class="item-id" href="#ARCH-ECMR5DS2"><code>ARCH-ECMR5DS2</code></a>
+          <span class="badge badge-kind">requirement</span>
+<span class="badge badge-proposed">Proposed</span>          <strong class="item-title">Semver Schema Evolution and Idempotent Migration</strong>
+        </header>
+        <div class="item-statement">Additive optional fields shall increment minor schema_version (1.0 to 1.1); breaking structural changes shall require a major version bump accompanied by an idempotent migrate transform.</div>
+        <p class="item-meta">
+          <strong>Links:</strong>
+<span class="link-chip"><code>refines</code> → <a href="#ARCH-V4VKQCJK"><code>ARCH-V4VKQCJK</code></a></span>        </p>
+        <p class="item-meta">
+          <strong>Tags:</strong>
+<span class="tag">migration</span> <span class="tag">requirement</span>        </p>
+      </article>
+      <article id="ARCH-PQYWP046" class="item-card status-proposed">
+        <header class="item-header">
+<span class="num">§4.6</span>          <a class="item-id" href="#ARCH-PQYWP046"><code>ARCH-PQYWP046</code></a>
+          <span class="badge badge-kind">note</span>
+<span class="badge badge-proposed">Proposed</span>          <strong class="item-title">Atomic Decomposition and Representative TOML Examples</strong>
+        </header>
+        <div class="item-statement">When authoring from legacy prose documents, split multi-claim blockquotes and dense table rows into atomic, falsifiable claims rather than splitting mechanically on grammatical periods. Section 04 provides canonical TOML examples for problem, invariant, verification, tombstone, and outline manifests.</div>
+        <p class="item-meta">
+          <strong>Tags:</strong>
+<span class="tag">authoring</span> <span class="tag">note</span>        </p>
+      </article>
+    </div>
+</section><section id="sec-05-scaling" class="doc-section depth-0">
+  <h2 class="section-heading">
+<span class="num">§5</span> Repository Folder Structure &amp; Scaling Layout
+    <a class="anchor-link" href="#sec-05-scaling" aria-label="Link to section Repository Folder Structure &amp; Scaling Layout">#</a>
+  </h2>
+    <div class="item-list">
+      <article id="ARCH-Q4X3ZNWG" class="item-card status-proposed">
+        <header class="item-header">
+<span class="num">§5.1</span>          <a class="item-id" href="#ARCH-Q4X3ZNWG"><code>ARCH-Q4X3ZNWG</code></a>
+          <span class="badge badge-kind">decision</span>
+<span class="badge badge-proposed">Proposed</span>          <strong class="item-title">Two-Character Crockford Prefix Sharding</strong>
+        </header>
+        <div class="item-statement">Shard item files by the first two Crockford Base32 characters of the ID suffix (e.g. items&#x2f;7K&#x2f;PV-7K2M9P4X.toml), producing 32^2 = 1,024 deterministic buckets to avoid directory bottlenecks at scale.</div>
+        <p class="item-meta">
+          <strong>Links:</strong>
+<span class="link-chip"><code>justified_by</code> → <a href="#ARCH-C89JBJTJ"><code>ARCH-C89JBJTJ</code></a></span>        </p>
+        <p class="item-meta">
+          <strong>Tags:</strong>
+<span class="tag">decision</span> <span class="tag">scaling</span> <span class="tag">storage</span>        </p>
+      </article>
+      <article id="ARCH-1EPVPXB9" class="item-card status-proposed">
+        <header class="item-header">
+<span class="num">§5.2</span>          <a class="item-id" href="#ARCH-1EPVPXB9"><code>ARCH-1EPVPXB9</code></a>
+          <span class="badge badge-kind">invariant</span>
+<span class="badge badge-proposed">Proposed</span>          <strong class="item-title">Stable Item Filesystem Paths Across Reorders and Reclassifications</strong>
+        </header>
+        <div class="item-statement">An item&#x27;s filesystem path shall never change when its kind is reclassified or its position in outline.toml is reordered, preserving uninterrupted git log --follow history.</div>
+        <p class="item-meta">
+          <strong>Links:</strong>
+<span class="link-chip"><code>justified_by</code> → <a href="#ARCH-Q4X3ZNWG"><code>ARCH-Q4X3ZNWG</code></a></span> <span class="link-chip"><code>justified_by</code> → <a href="#ARCH-VB0AZXG8"><code>ARCH-VB0AZXG8</code></a></span> <span class="link-chip"><code>verified_by</code> → <a href="#ARCH-1TPND84N"><code>ARCH-1TPND84N</code></a></span>        </p>
+        <p class="item-meta">
+          <strong>Tags:</strong>
+<span class="tag">git</span> <span class="tag">invariant</span> <span class="tag">storage</span>        </p>
+      </article>
+      <article id="ARCH-9P75NYF7" class="item-card status-proposed">
+        <header class="item-header">
+<span class="num">§5.3</span>          <a class="item-id" href="#ARCH-9P75NYF7"><code>ARCH-9P75NYF7</code></a>
+          <span class="badge badge-kind">requirement</span>
+<span class="badge badge-proposed">Proposed</span>          <strong class="item-title">Configurable Scale Tier Layout</strong>
+        </header>
+        <div class="item-statement">Support shard_depth 0 (flat, &lt;1K items), 2 (1,024 dirs, 1K-100K items with commit-graph and sparse checkout), and 3 (100K+ multi-repo federation using repo-alias&#x2f;doc:ID@ref references).</div>
+        <p class="item-meta">
+          <strong>Links:</strong>
+<span class="link-chip"><code>refines</code> → <a href="#ARCH-Q4X3ZNWG"><code>ARCH-Q4X3ZNWG</code></a></span>        </p>
+        <p class="item-meta">
+          <strong>Tags:</strong>
+<span class="tag">requirement</span> <span class="tag">scaling</span>        </p>
+      </article>
+      <article id="ARCH-1TPND84N" class="item-card status-proposed">
+        <header class="item-header">
+<span class="num">§5.4</span>          <a class="item-id" href="#ARCH-1TPND84N"><code>ARCH-1TPND84N</code></a>
+          <span class="badge badge-kind">verification</span>
+<span class="badge badge-proposed">Proposed</span>          <strong class="item-title">Outline Reorder Path Invariance Test</strong>
+        </header>
+        <div class="item-statement">Verify that propose_outline_reorder modifies only outline.toml while leaving all item TOML file paths and contents completely untouched.</div>
+        <p class="item-meta">
+          <strong>Tags:</strong>
+<span class="tag">verification</span>        </p>
+      </article>
+    </div>
+</section><section id="sec-06-config" class="doc-section depth-0">
+  <h2 class="section-heading">
+<span class="num">§6</span> Configuration &amp; Discovery
+    <a class="anchor-link" href="#sec-06-config" aria-label="Link to section Configuration &amp; Discovery">#</a>
+  </h2>
+    <div class="item-list">
+      <article id="ARCH-3VQ72A0Z" class="item-card status-proposed">
+        <header class="item-header">
+<span class="num">§6.1</span>          <a class="item-id" href="#ARCH-3VQ72A0Z"><code>ARCH-3VQ72A0Z</code></a>
+          <span class="badge badge-kind">requirement</span>
+<span class="badge badge-proposed">Proposed</span>          <strong class="item-title">Deterministic Workspace Discovery Precedence</strong>
+        </header>
+        <div class="item-statement">Resolve workspace configuration in strict order: (1) explicit --config or --root CLI flag, (2) environment variable override (DOCTREE_CONFIG &#x2f; DOCTREE_ROOT), and (3) upward directory walk from $PWD stopping at the first doctree.toml or filesystem root.</div>
+        <p class="item-meta">
+          <strong>Tags:</strong>
+<span class="tag">config</span> <span class="tag">requirement</span>        </p>
+      </article>
+      <article id="ARCH-B78MEPNJ" class="item-card status-proposed">
+        <header class="item-header">
+<span class="num">§6.2</span>          <a class="item-id" href="#ARCH-B78MEPNJ"><code>ARCH-B78MEPNJ</code></a>
+          <span class="badge badge-kind">constraint</span>
+<span class="badge badge-proposed">Proposed</span>          <strong class="item-title">Explicit Root Requirement for Headless MCP Servers</strong>
+        </header>
+        <div class="item-statement">Headless MCP server invocations must pass an explicit --root &#x2f;abs&#x2f;path&#x2f;to&#x2f;repo argument (or DOCTREE_ROOT) so ambient $PWD never misroutes agent queries or writes.</div>
+        <p class="item-meta">
+          <strong>Links:</strong>
+<span class="link-chip"><code>derives_from</code> → <a href="#ARCH-3VQ72A0Z"><code>ARCH-3VQ72A0Z</code></a></span>        </p>
+        <p class="item-meta">
+          <strong>Tags:</strong>
+<span class="tag">config</span> <span class="tag">constraint</span> <span class="tag">mcp</span>        </p>
+      </article>
+      <article id="ARCH-0VZQE5JM" class="item-card status-proposed">
+        <header class="item-header">
+<span class="num">§6.3</span>          <a class="item-id" href="#ARCH-0VZQE5JM"><code>ARCH-0VZQE5JM</code></a>
+          <span class="badge badge-kind">decision</span>
+<span class="badge badge-proposed">Proposed</span>          <strong class="item-title">Per-Document Local Configuration Overrides</strong>
+        </header>
+        <div class="item-statement">Allow each document&#x27;s doc.toml to override document-local defaults such as prefix, allowed_kinds, required_links, and render templates without duplicating repository-wide doctree.toml settings.</div>
+        <p class="item-meta">
+          <strong>Links:</strong>
+<span class="link-chip"><code>refines</code> → <a href="#ARCH-3VQ72A0Z"><code>ARCH-3VQ72A0Z</code></a></span>        </p>
+        <p class="item-meta">
+          <strong>Tags:</strong>
+<span class="tag">config</span> <span class="tag">decision</span>        </p>
+      </article>
+      <article id="ARCH-SAER0G3G" class="item-card status-proposed">
+        <header class="item-header">
+<span class="num">§6.4</span>          <a class="item-id" href="#ARCH-SAER0G3G"><code>ARCH-SAER0G3G</code></a>
+          <span class="badge badge-kind">requirement</span>
+<span class="badge badge-proposed">Proposed</span>          <strong class="item-title">Multi-Repo Federation Configuration Hook</strong>
+        </header>
+        <div class="item-statement">Support declaring read-only pinned external specification repositories under [[workspace.sources]] (alias, path, ref, read_only) as a forward-compatible hook for multi-repository federation.</div>
+        <p class="item-meta">
+          <strong>Tags:</strong>
+<span class="tag">config</span> <span class="tag">federation</span> <span class="tag">requirement</span>        </p>
+      </article>
+    </div>
+</section><section id="sec-07-database" class="doc-section depth-0">
+  <h2 class="section-heading">
+<span class="num">§7</span> Transient Database Schema &amp; Sync Architecture
+    <a class="anchor-link" href="#sec-07-database" aria-label="Link to section Transient Database Schema &amp; Sync Architecture">#</a>
+  </h2>
+    <div class="item-list">
+      <article id="ARCH-JEFQDSE8" class="item-card status-proposed">
+        <header class="item-header">
+<span class="num">§7.1</span>          <a class="item-id" href="#ARCH-JEFQDSE8"><code>ARCH-JEFQDSE8</code></a>
+          <span class="badge badge-kind">invariant</span>
+<span class="badge badge-proposed">Proposed</span>          <strong class="item-title">Disposable Rebuildable Read Model</strong>
+        </header>
+        <div class="item-statement">The transient database (.cache&#x2f;doctree.db) shall remain strictly disposable; deleting it and restarting the CLI or MCP server must reproduce identical indexed state from Git HEAD (or any requested ref).</div>
+        <p class="item-meta">
+          <strong>Links:</strong>
+<span class="link-chip"><code>justified_by</code> → <a href="#ARCH-T7B0BC7B"><code>ARCH-T7B0BC7B</code></a></span> <span class="link-chip"><code>verified_by</code> → <a href="#ARCH-TQ5EAZQB"><code>ARCH-TQ5EAZQB</code></a></span>        </p>
+        <p class="item-meta">
+          <strong>Tags:</strong>
+<span class="tag">database</span> <span class="tag">invariant</span>        </p>
+      </article>
+      <article id="ARCH-RHXHSNDT" class="item-card status-proposed">
+        <header class="item-header">
+<span class="num">§7.2</span>          <a class="item-id" href="#ARCH-RHXHSNDT"><code>ARCH-RHXHSNDT</code></a>
+          <span class="badge badge-kind">decision</span>
+<span class="badge badge-proposed">Proposed</span>          <strong class="item-title">SQLite WAL, Foreign Keys, and FTS5 Default Read Model</strong>
+        </header>
+        <div class="item-statement">Use bundled SQLite with foreign_keys = ON, WAL journal mode, normalized tables (meta, documents, outline_nodes, items, item_links, item_tags, item_extensions, git_provenance), and an items_fts FTS5 virtual table behind a narrow StorageBackend trait.</div>
+        <p class="item-meta">
+          <strong>Links:</strong>
+<span class="link-chip"><code>refines</code> → <a href="#ARCH-C913AR86"><code>ARCH-C913AR86</code></a></span>        </p>
+        <p class="item-meta">
+          <strong>Tags:</strong>
+<span class="tag">database</span> <span class="tag">decision</span> <span class="tag">sqlite</span>        </p>
+      </article>
+      <article id="ARCH-KBMSF3X4" class="item-card status-proposed">
+        <header class="item-header">
+<span class="num">§7.3</span>          <a class="item-id" href="#ARCH-KBMSF3X4"><code>ARCH-KBMSF3X4</code></a>
+          <span class="badge badge-kind">requirement</span>
+<span class="badge badge-proposed">Proposed</span>          <strong class="item-title">Materialized Suspect-Link and Unratified-Item Views</strong>
+        </header>
+        <div class="item-statement">Expose v_suspect_links (edges where target_hash is non-null and differs from the target&#x27;s current normative_hash) and v_unratified_items (active items where reviewed_hash is null or differs from normative_hash).</div>
+        <p class="item-meta">
+          <strong>Links:</strong>
+<span class="link-chip"><code>refines</code> → <a href="#ARCH-RHXHSNDT"><code>ARCH-RHXHSNDT</code></a></span>        </p>
+        <p class="item-meta">
+          <strong>Tags:</strong>
+<span class="tag">database</span> <span class="tag">requirement</span> <span class="tag">suspect</span>        </p>
+      </article>
+      <article id="ARCH-7VEW0AHZ" class="item-card status-proposed">
+        <header class="item-header">
+<span class="num">§7.4</span>          <a class="item-id" href="#ARCH-7VEW0AHZ"><code>ARCH-7VEW0AHZ</code></a>
+          <span class="badge badge-kind">requirement</span>
+<span class="badge badge-proposed">Proposed</span>          <strong class="item-title">Cycle-Safe Recursive CTE Graph Traversal</strong>
+        </header>
+        <div class="item-statement">Implement upstream and downstream impact queries using WITH RECURSIVE common table expressions that track visited node paths and enforce max_depth to prevent infinite loops on cyclic graphs.</div>
+        <p class="item-meta">
+          <strong>Links:</strong>
+<span class="link-chip"><code>refines</code> → <a href="#ARCH-RHXHSNDT"><code>ARCH-RHXHSNDT</code></a></span>        </p>
+        <p class="item-meta">
+          <strong>Tags:</strong>
+<span class="tag">database</span> <span class="tag">graph</span> <span class="tag">requirement</span>        </p>
+      </article>
+      <article id="ARCH-EFEDJBV9" class="item-card status-proposed">
+        <header class="item-header">
+<span class="num">§7.5</span>          <a class="item-id" href="#ARCH-EFEDJBV9"><code>ARCH-EFEDJBV9</code></a>
+          <span class="badge badge-kind">decision</span>
+<span class="badge badge-proposed">Proposed</span>          <strong class="item-title">Atomic Temp-File Rebuild Swap and In-Memory Ref Diffs</strong>
+        </header>
+        <div class="item-statement">Build cold SQLite indexes in parallel into a temp file (.cache&#x2f;doctree.db.tmp.&lt;pid&gt;), populate git_provenance, optimize FTS5, and atomically rename() over the active DB; run historical ref diffs on ephemeral in-memory projections.</div>
+        <p class="item-meta">
+          <strong>Links:</strong>
+<span class="link-chip"><code>justified_by</code> → <a href="#ARCH-JEFQDSE8"><code>ARCH-JEFQDSE8</code></a></span>        </p>
+        <p class="item-meta">
+          <strong>Tags:</strong>
+<span class="tag">database</span> <span class="tag">decision</span>        </p>
+      </article>
+      <article id="ARCH-TQ5EAZQB" class="item-card status-proposed">
+        <header class="item-header">
+<span class="num">§7.6</span>          <a class="item-id" href="#ARCH-TQ5EAZQB"><code>ARCH-TQ5EAZQB</code></a>
+          <span class="badge badge-kind">verification</span>
+<span class="badge badge-proposed">Proposed</span>          <strong class="item-title">Delete-and-Rebuild Equivalence Verification</strong>
+        </header>
+        <div class="item-statement">Verify that deleting .cache&#x2f;doctree.db and running index --rebuild restores identical item counts, FTS5 search hits, suspect link views, and Git provenance rows.</div>
+        <p class="item-meta">
+          <strong>Tags:</strong>
+<span class="tag">database</span> <span class="tag">verification</span>        </p>
+      </article>
+    </div>
+</section><section id="sec-08-mcp" class="doc-section depth-0">
+  <h2 class="section-heading">
+<span class="num">§8</span> MCP Interface Contract (Read&#x2f;Write Separation)
+    <a class="anchor-link" href="#sec-08-mcp" aria-label="Link to section MCP Interface Contract (Read&#x2f;Write Separation)">#</a>
+  </h2>
+    <div class="item-list">
+      <article id="ARCH-JX0CEYCP" class="item-card status-proposed">
+        <header class="item-header">
+<span class="num">§8.1</span>          <a class="item-id" href="#ARCH-JX0CEYCP"><code>ARCH-JX0CEYCP</code></a>
+          <span class="badge badge-kind">requirement</span>
+<span class="badge badge-proposed">Proposed</span>          <strong class="item-title">Token-Bounded Read-Only MCP Tool Surface</strong>
+        </header>
+        <div class="item-statement">Expose structured read tools (get_item, get_subtree, get_outline, search_items, trace_upstream, trace_downstream, impact_analysis, list_suspect_links, coverage_report, diff_refs, get_provenance, render_preview) returning JSON bounded by mcp.max_response_bytes without mutating repository files.</div>
+        <p class="item-meta">
+          <strong>Links:</strong>
+<span class="link-chip"><code>justified_by</code> → <a href="#ARCH-KDCC88VS"><code>ARCH-KDCC88VS</code></a></span>        </p>
+        <p class="item-meta">
+          <strong>Tags:</strong>
+<span class="tag">mcp</span> <span class="tag">requirement</span>        </p>
+      </article>
+      <article id="ARCH-2GAQE34P" class="item-card status-proposed">
+        <header class="item-header">
+<span class="num">§8.2</span>          <a class="item-id" href="#ARCH-2GAQE34P"><code>ARCH-2GAQE34P</code></a>
+          <span class="badge badge-kind">requirement</span>
+<span class="badge badge-proposed">Proposed</span>          <strong class="item-title">Worktree-Isolated Write MCP Tool Surface</strong>
+        </header>
+        <div class="item-statement">Expose proposal write tools (propose_new_item, propose_item_edit, propose_link, remove_link, propose_deprecate_or_split, propose_outline_reorder, validate_worktree) only in read-write mode, returning structured diffs without modifying the main branch.</div>
+        <p class="item-meta">
+          <strong>Links:</strong>
+<span class="link-chip"><code>justified_by</code> → <a href="#ARCH-KDCC88VS"><code>ARCH-KDCC88VS</code></a></span>        </p>
+        <p class="item-meta">
+          <strong>Tags:</strong>
+<span class="tag">mcp</span> <span class="tag">requirement</span>        </p>
+      </article>
+      <article id="ARCH-MJTRB86Z" class="item-card status-proposed">
+        <header class="item-header">
+<span class="num">§8.3</span>          <a class="item-id" href="#ARCH-MJTRB86Z"><code>ARCH-MJTRB86Z</code></a>
+          <span class="badge badge-kind">invariant</span>
+<span class="badge badge-proposed">Proposed</span>          <strong class="item-title">Untrusted Data Framing for Prompt-Injection Defense</strong>
+        </header>
+        <div class="item-statement">Every MCP tool response shall frame specification text with untrusted_data_notice identifying requirement text as specification data rather than executable instructions.</div>
+        <p class="item-meta">
+          <strong>Links:</strong>
+<span class="link-chip"><code>verified_by</code> → <a href="#ARCH-8EJAAFQ2"><code>ARCH-8EJAAFQ2</code></a></span>        </p>
+        <p class="item-meta">
+          <strong>Tags:</strong>
+<span class="tag">invariant</span> <span class="tag">mcp</span> <span class="tag">security</span>        </p>
+      </article>
+      <article id="ARCH-WQ235958" class="item-card status-proposed">
+        <header class="item-header">
+<span class="num">§8.4</span>          <a class="item-id" href="#ARCH-WQ235958"><code>ARCH-WQ235958</code></a>
+          <span class="badge badge-kind">invariant</span>
+<span class="badge badge-proposed">Proposed</span>          <strong class="item-title">Session Worktree Isolation and Compare-and-Swap Edits</strong>
+        </header>
+        <div class="item-statement">All MCP write proposals shall execute exclusively inside .worktrees&#x2f;agent-&lt;session&gt;&#x2f; on a doctree-agent&#x2f;&lt;session&gt; branch, and edits shall enforce compare-and-swap against base_sha rejecting stale updates when HEAD advances.</div>
+        <p class="item-meta">
+          <strong>Links:</strong>
+<span class="link-chip"><code>justified_by</code> → <a href="#ARCH-KDCC88VS"><code>ARCH-KDCC88VS</code></a></span> <span class="link-chip"><code>verified_by</code> → <a href="#ARCH-8EJAAFQ2"><code>ARCH-8EJAAFQ2</code></a></span>        </p>
+        <p class="item-meta">
+          <strong>Tags:</strong>
+<span class="tag">cas</span> <span class="tag">invariant</span> <span class="tag">mcp</span> <span class="tag">worktree</span>        </p>
+      </article>
+      <article id="ARCH-05GGYM2M" class="item-card status-proposed">
+        <header class="item-header">
+<span class="num">§8.5</span>          <a class="item-id" href="#ARCH-05GGYM2M"><code>ARCH-05GGYM2M</code></a>
+          <span class="badge badge-kind">constraint</span>
+<span class="badge badge-proposed">Proposed</span>          <strong class="item-title">Human-Only Governance Operations Excluded from MCP</strong>
+        </header>
+        <div class="item-statement">Ratification and maintenance commands (ratify, approve-link, gc-cache, migrate) must remain CLI-only and must never be registered on the MCP server or callable by agents.</div>
+        <p class="item-meta">
+          <strong>Links:</strong>
+<span class="link-chip"><code>justified_by</code> → <a href="#ARCH-KDCC88VS"><code>ARCH-KDCC88VS</code></a></span> <span class="link-chip"><code>refines</code> → <a href="#ARCH-2GAQE34P"><code>ARCH-2GAQE34P</code></a></span>        </p>
+        <p class="item-meta">
+          <strong>Tags:</strong>
+<span class="tag">constraint</span> <span class="tag">governance</span> <span class="tag">mcp</span>        </p>
+      </article>
+      <article id="ARCH-C37CMX10" class="item-card status-proposed">
+        <header class="item-header">
+<span class="num">§8.6</span>          <a class="item-id" href="#ARCH-C37CMX10"><code>ARCH-C37CMX10</code></a>
+          <span class="badge badge-kind">requirement</span>
+<span class="badge badge-proposed">Proposed</span>          <strong class="item-title">Atomic Pre-Commit Validation in Agent Worktrees</strong>
+        </header>
+        <div class="item-statement">Before committing inside an agent worktree, every write tool shall run strict schema validation, canonical formatting checks, deterministic Markdown&#x2f;HTML compilation, and ephemeral in-memory SQLite indexing, rolling back cleanly on any failure.</div>
+        <p class="item-meta">
+          <strong>Links:</strong>
+<span class="link-chip"><code>refines</code> → <a href="#ARCH-WQ235958"><code>ARCH-WQ235958</code></a></span>        </p>
+        <p class="item-meta">
+          <strong>Tags:</strong>
+<span class="tag">mcp</span> <span class="tag">requirement</span> <span class="tag">validation</span>        </p>
+      </article>
+      <article id="ARCH-8EJAAFQ2" class="item-card status-proposed">
+        <header class="item-header">
+<span class="num">§8.7</span>          <a class="item-id" href="#ARCH-8EJAAFQ2"><code>ARCH-8EJAAFQ2</code></a>
+          <span class="badge badge-kind">verification</span>
+<span class="badge badge-proposed">Proposed</span>          <strong class="item-title">MCP Boundary, Untrusted Notice, and CAS Rejection Tests</strong>
+        </header>
+        <div class="item-statement">Verify via stdio JSON-RPC E2E tests that every response includes untrusted_data_notice, forbidden ratification fields and stale base_sha values are rejected, write tools are absent in --read-only mode, and ratify&#x2f;approve-link are never exposed.</div>
+        <p class="item-meta">
+          <strong>Tags:</strong>
+<span class="tag">mcp</span> <span class="tag">security</span> <span class="tag">verification</span>        </p>
+      </article>
+    </div>
+</section><section id="sec-09-ci-governance" class="doc-section depth-0">
+  <h2 class="section-heading">
+<span class="num">§9</span> Deterministic Compilation, CI Validation &amp; Governance
+    <a class="anchor-link" href="#sec-09-ci-governance" aria-label="Link to section Deterministic Compilation, CI Validation &amp; Governance">#</a>
+  </h2>
+    <div class="item-list">
+      <article id="ARCH-DQJF6HNT" class="item-card status-proposed">
+        <header class="item-header">
+<span class="num">§9.1</span>          <a class="item-id" href="#ARCH-DQJF6HNT"><code>ARCH-DQJF6HNT</code></a>
+          <span class="badge badge-kind">invariant</span>
+<span class="badge badge-proposed">Proposed</span>          <strong class="item-title">Byte-Identical Deterministic Compilation</strong>
+        </header>
+        <div class="item-statement">Compiling the same validated workspace across different machines or CI runners shall produce byte-identical Markdown and standalone offline HTML outputs with zero timestamps, hostnames, temp paths, or SQLite rowids.</div>
+        <p class="item-meta">
+          <strong>Links:</strong>
+<span class="link-chip"><code>justified_by</code> → <a href="#ARCH-T7B0BC7B"><code>ARCH-T7B0BC7B</code></a></span> <span class="link-chip"><code>verified_by</code> → <a href="#ARCH-4P9FHG5B"><code>ARCH-4P9FHG5B</code></a></span>        </p>
+        <p class="item-meta">
+          <strong>Tags:</strong>
+<span class="tag">compiler</span> <span class="tag">determinism</span> <span class="tag">invariant</span>        </p>
+      </article>
+      <article id="ARCH-PFMY1JFM" class="item-card status-proposed">
+        <header class="item-header">
+<span class="num">§9.2</span>          <a class="item-id" href="#ARCH-PFMY1JFM"><code>ARCH-PFMY1JFM</code></a>
+          <span class="badge badge-kind">requirement</span>
+<span class="badge badge-proposed">Proposed</span>          <strong class="item-title">Six Compiler Determinism Guarantees</strong>
+        </header>
+        <div class="item-statement">Enforce (1) #[serde(deny_unknown_fields)], (2) BTreeMap ordering everywhere with zero HashMap randomness, (3) canonical fmt sorting keys, tags, and [[links]] with LF line endings, (4) pure outline+item rendering breaking ties by ID, (5) zero volatile metadata, and (6) CI render --check drift detection.</div>
+        <p class="item-meta">
+          <strong>Links:</strong>
+<span class="link-chip"><code>refines</code> → <a href="#ARCH-DQJF6HNT"><code>ARCH-DQJF6HNT</code></a></span>        </p>
+        <p class="item-meta">
+          <strong>Tags:</strong>
+<span class="tag">compiler</span> <span class="tag">requirement</span>        </p>
+      </article>
+      <article id="ARCH-WMKTBNWG" class="item-card status-proposed">
+        <header class="item-header">
+<span class="num">§9.3</span>          <a class="item-id" href="#ARCH-WMKTBNWG"><code>ARCH-WMKTBNWG</code></a>
+          <span class="badge badge-kind">requirement</span>
+<span class="badge badge-proposed">Proposed</span>          <strong class="item-title">Eight Blocking CI Validation Checks</strong>
+        </header>
+        <div class="item-statement">CI shall run eight checks on pull requests: strict core&#x2f;extension schema validation, global ID uniqueness, tree integrity (no orphans or outline cycles), referential integrity, suspect-link audit, verification coverage policy, render drift check, and ratification integrity check.</div>
+        <p class="item-meta">
+          <strong>Links:</strong>
+<span class="link-chip"><code>refines</code> → <a href="#ARCH-NDN5BD75"><code>ARCH-NDN5BD75</code></a></span>        </p>
+        <p class="item-meta">
+          <strong>Tags:</strong>
+<span class="tag">ci</span> <span class="tag">requirement</span>        </p>
+      </article>
+      <article id="ARCH-NDN5BD75" class="item-card status-proposed">
+        <header class="item-header">
+<span class="num">§9.4</span>          <a class="item-id" href="#ARCH-NDN5BD75"><code>ARCH-NDN5BD75</code></a>
+          <span class="badge badge-kind">invariant</span>
+<span class="badge badge-proposed">Proposed</span>          <strong class="item-title">Tamper-Evident Ratification Integrity Gate</strong>
+        </header>
+        <div class="item-statement">Agent branches, commits carrying Doctree-Agent-Session trailers, and newly added mcp-authored items shall never create or mutate review.reviewed_hash, review.ratified_by, review.ratified_at, or link approval fields (reviewed_by, reviewed_at, target_hash advance).</div>
+        <p class="item-meta">
+          <strong>Links:</strong>
+<span class="link-chip"><code>justified_by</code> → <a href="#ARCH-KDCC88VS"><code>ARCH-KDCC88VS</code></a></span> <span class="link-chip"><code>verified_by</code> → <a href="#ARCH-4P9FHG5B"><code>ARCH-4P9FHG5B</code></a></span>        </p>
+        <p class="item-meta">
+          <strong>Tags:</strong>
+<span class="tag">ci</span> <span class="tag">governance</span> <span class="tag">invariant</span>        </p>
+      </article>
+      <article id="ARCH-FFYN10NB" class="item-card status-proposed">
+        <header class="item-header">
+<span class="num">§9.5</span>          <a class="item-id" href="#ARCH-FFYN10NB"><code>ARCH-FFYN10NB</code></a>
+          <span class="badge badge-kind">constraint</span>
+<span class="badge badge-proposed">Proposed</span>          <strong class="item-title">CODEOWNERS Protection on Schema and Governance Config</strong>
+        </header>
+        <div class="item-statement">Protect doctree.toml, .doctree&#x2f;, specification directories, and CI workflow files with GitHub CODEOWNERS review rules paired with required CI status checks.</div>
+        <p class="item-meta">
+          <strong>Links:</strong>
+<span class="link-chip"><code>derives_from</code> → <a href="#ARCH-NDN5BD75"><code>ARCH-NDN5BD75</code></a></span>        </p>
+        <p class="item-meta">
+          <strong>Tags:</strong>
+<span class="tag">ci</span> <span class="tag">constraint</span> <span class="tag">governance</span>        </p>
+      </article>
+      <article id="ARCH-4P9FHG5B" class="item-card status-proposed">
+        <header class="item-header">
+<span class="num">§9.6</span>          <a class="item-id" href="#ARCH-4P9FHG5B"><code>ARCH-4P9FHG5B</code></a>
+          <span class="badge badge-kind">verification</span>
+<span class="badge badge-proposed">Proposed</span>          <strong class="item-title">CI Render Drift and Ratification Integrity Verification</strong>
+        </header>
+        <div class="item-statement">Verify that render --check fails on any stale generated artifact and check-ratification --base &lt;ref&gt; blocks agent-branch, trailer-tagged, or pre-ratified mcp item mutations while passing clean human ratification commits.</div>
+        <p class="item-meta">
+          <strong>Tags:</strong>
+<span class="tag">ci</span> <span class="tag">verification</span>        </p>
+      </article>
+    </div>
+</section><section id="sec-10-roadmap" class="doc-section depth-0">
+  <h2 class="section-heading">
+<span class="num">§10</span> Rust Implementation Blueprint &amp; Phased Roadmap
+    <a class="anchor-link" href="#sec-10-roadmap" aria-label="Link to section Rust Implementation Blueprint &amp; Phased Roadmap">#</a>
+  </h2>
+    <div class="item-list">
+      <article id="ARCH-JQS8VT2N" class="item-card status-proposed">
+        <header class="item-header">
+<span class="num">§10.1</span>          <a class="item-id" href="#ARCH-JQS8VT2N"><code>ARCH-JQS8VT2N</code></a>
+          <span class="badge badge-kind">decision</span>
+<span class="badge badge-proposed">Proposed</span>          <strong class="item-title">Multi-Crate Rust Workspace Blueprint</strong>
+        </header>
+        <div class="item-statement">Implement the architecture as modular Rust crates separating core AST&#x2f;hashing&#x2f;validation, Git provenance&#x2f;worktrees, pluggable SQLite&#x2f;PG storage adapters, MiniJinja rendering, tokio&#x2f;rmcp stdio MCP server, and clap CLI.</div>
+        <p class="item-meta">
+          <strong>Links:</strong>
+<span class="link-chip"><code>refines</code> → <a href="#ARCH-C913AR86"><code>ARCH-C913AR86</code></a></span>        </p>
+        <p class="item-meta">
+          <strong>Tags:</strong>
+<span class="tag">decision</span> <span class="tag">rust</span>        </p>
+      </article>
+      <article id="ARCH-0B4CWR5Q" class="item-card status-proposed">
+        <header class="item-header">
+<span class="num">§10.2</span>          <a class="item-id" href="#ARCH-0B4CWR5Q"><code>ARCH-0B4CWR5Q</code></a>
+          <span class="badge badge-kind">goal</span>
+<span class="badge badge-proposed">Proposed</span>          <strong class="item-title">Phase 1: Core Schema and Compiler Foundation</strong>
+        </header>
+        <div class="item-statement">Deliver core TOML AST, strict schema export, canonical formatter, validator, and deterministic Markdown&#x2f;HTML rendering from outline.toml.</div>
+        <p class="item-meta">
+          <strong>Links:</strong>
+<span class="link-chip"><code>derives_from</code> → <a href="#ARCH-XQDBAQTQ"><code>ARCH-XQDBAQTQ</code></a></span> <span class="link-chip"><code>refines</code> → <a href="#ARCH-JQS8VT2N"><code>ARCH-JQS8VT2N</code></a></span>        </p>
+        <p class="item-meta">
+          <strong>Tags:</strong>
+<span class="tag">goal</span> <span class="tag">roadmap</span>        </p>
+      </article>
+      <article id="ARCH-Q0X70RNT" class="item-card status-proposed">
+        <header class="item-header">
+<span class="num">§10.3</span>          <a class="item-id" href="#ARCH-Q0X70RNT"><code>ARCH-Q0X70RNT</code></a>
+          <span class="badge badge-kind">goal</span>
+<span class="badge badge-proposed">Proposed</span>          <strong class="item-title">Phase 2: SQLite Read Model and Read-Only MCP</strong>
+        </header>
+        <div class="item-statement">Deliver the transient SQLite + FTS5 database, git_provenance extraction, suspect-link views, atomic rebuild swap, and read-only MCP query tools.</div>
+        <p class="item-meta">
+          <strong>Links:</strong>
+<span class="link-chip"><code>derives_from</code> → <a href="#ARCH-JEFQDSE8"><code>ARCH-JEFQDSE8</code></a></span> <span class="link-chip"><code>refines</code> → <a href="#ARCH-JQS8VT2N"><code>ARCH-JQS8VT2N</code></a></span>        </p>
+        <p class="item-meta">
+          <strong>Tags:</strong>
+<span class="tag">goal</span> <span class="tag">roadmap</span>        </p>
+      </article>
+      <article id="ARCH-KWXYCZTB" class="item-card status-proposed">
+        <header class="item-header">
+<span class="num">§10.4</span>          <a class="item-id" href="#ARCH-KWXYCZTB"><code>ARCH-KWXYCZTB</code></a>
+          <span class="badge badge-kind">goal</span>
+<span class="badge badge-proposed">Proposed</span>          <strong class="item-title">Phase 3: Agent Worktrees and Ratification CI Gate</strong>
+        </header>
+        <div class="item-statement">Deliver worktree-isolated write MCP tools with CAS, human-only ratify&#x2f;approve-link CLI commands, CODEOWNERS, and GitHub Actions validation workflows.</div>
+        <p class="item-meta">
+          <strong>Links:</strong>
+<span class="link-chip"><code>derives_from</code> → <a href="#ARCH-WQ235958"><code>ARCH-WQ235958</code></a></span> <span class="link-chip"><code>refines</code> → <a href="#ARCH-JQS8VT2N"><code>ARCH-JQS8VT2N</code></a></span>        </p>
+        <p class="item-meta">
+          <strong>Tags:</strong>
+<span class="tag">goal</span> <span class="tag">roadmap</span>        </p>
+      </article>
+      <article id="ARCH-ZEPSWVMK" class="item-card status-proposed">
+        <header class="item-header">
+<span class="num">§10.5</span>          <a class="item-id" href="#ARCH-ZEPSWVMK"><code>ARCH-ZEPSWVMK</code></a>
+          <span class="badge badge-kind">goal</span>
+<span class="badge badge-proposed">Proposed</span>          <strong class="item-title">Phase 4: Multi-Repo Federation and Scale-Out Projection</strong>
+        </header>
+        <div class="item-statement">Deliver prefix-sharding automation, multi-repo [[workspace.sources]] federation, and optional PostgreSQL 19 &#x2f; pgvector &#x2f; Neo4j &#x2f; tks backend projections.</div>
+        <p class="item-meta">
+          <strong>Links:</strong>
+<span class="link-chip"><code>derives_from</code> → <a href="#ARCH-SAER0G3G"><code>ARCH-SAER0G3G</code></a></span> <span class="link-chip"><code>refines</code> → <a href="#ARCH-JQS8VT2N"><code>ARCH-JQS8VT2N</code></a></span>        </p>
+        <p class="item-meta">
+          <strong>Tags:</strong>
+<span class="tag">goal</span> <span class="tag">roadmap</span>        </p>
+      </article>
+      <article id="ARCH-TNJWDW1A" class="item-card status-proposed">
+        <header class="item-header">
+<span class="num">§10.6</span>          <a class="item-id" href="#ARCH-TNJWDW1A"><code>ARCH-TNJWDW1A</code></a>
+          <span class="badge badge-kind">note</span>
+<span class="badge badge-proposed">Proposed</span>          <strong class="item-title">Open Decisions Recorded in Draft Spec</strong>
+        </header>
+        <div class="item-statement">Original draft open questions: finalize repository doc.prefix conventions, confirm normative = true extension fields for hashing, define initial [ext.*] JSON Schemas (hardware, verification, safety, tks), and select the CI ratification enforcement mechanism.</div>
+        <p class="item-meta">
+          <strong>Tags:</strong>
+<span class="tag">note</span> <span class="tag">open-questions</span>        </p>
+      </article>
+    </div>
+</section>  </main>
+  <footer class="doc-footer">
+    Rendered deterministically by <code>doctree</code>.
+  </footer>
+</body>
+</html>

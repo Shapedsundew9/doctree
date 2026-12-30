@@ -4,8 +4,125 @@
 use std::collections::BTreeSet;
 use std::fmt;
 
-use doctree_core::McpConfig;
+use doctree_core::{ItemStatus, McpConfig, Provenance, WorkspaceConfig};
+use schemars::JsonSchema;
+use serde::{Deserialize, Serialize};
 use serde_json::Value;
+
+/// Lifecycle statuses permitted when AI agents create new items.
+///
+/// Restricts MCP creation tools strictly to non-ratified, non-terminal states
+/// (`draft` or `proposed`). Ratified (`active`) and lifecycle-terminal
+/// (`deprecated`, `split`, `merged`, `retired`) statuses are never permitted
+/// via creation.
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
+#[serde(rename_all = "snake_case")]
+pub enum AgentItemStatus {
+    /// Work-in-progress item; omitted from default renders.
+    Draft,
+    /// Proposed item awaiting human review and ratification (default).
+    #[default]
+    Proposed,
+}
+
+impl AgentItemStatus {
+    /// Converts into the core [`ItemStatus`].
+    #[must_use]
+    pub const fn into_item_status(self) -> ItemStatus {
+        match self {
+            Self::Draft => ItemStatus::Draft,
+            Self::Proposed => ItemStatus::Proposed,
+        }
+    }
+
+    /// Canonical lowercase string form used in TOML and JSON.
+    #[must_use]
+    pub const fn as_str(self) -> &'static str {
+        match self {
+            Self::Draft => "draft",
+            Self::Proposed => "proposed",
+        }
+    }
+}
+
+/// Returns `true` when `hash` matches `^sha256:[0-9a-f]{64}$`.
+#[must_use]
+pub fn is_valid_source_hash(hash: &str) -> bool {
+    let Some(hex) = hash.strip_prefix("sha256:") else {
+        return false;
+    };
+    hex.len() == 64
+        && hex
+            .bytes()
+            .all(|b| b.is_ascii_digit() || (b'a'..=b'f').contains(&b))
+}
+
+/// Validates a slice of external `[[provenance]]` entries supplied to MCP write tools.
+///
+/// Ensures every entry has a non-empty `source_type` and `ref`, and that any
+/// supplied `source_hash` matches `^sha256:[0-9a-f]{64}$`.
+///
+/// # Errors
+///
+/// Returns a human-readable validation error describing the first invalid entry.
+pub fn validate_provenance_entries(entries: &[Provenance]) -> Result<(), String> {
+    for (idx, entry) in entries.iter().enumerate() {
+        if entry.source_type.trim().is_empty() {
+            return Err(format!("provenance[{idx}].source_type must not be empty"));
+        }
+        if entry.source_ref.trim().is_empty() {
+            return Err(format!("provenance[{idx}].ref must not be empty"));
+        }
+        if let Some(hash) = &entry.source_hash
+            && !is_valid_source_hash(hash)
+        {
+            return Err(format!(
+                "provenance[{idx}].source_hash '{hash}' must match ^sha256:[0-9a-f]{{64}}$"
+            ));
+        }
+    }
+    Ok(())
+}
+
+/// Verifies that scaffolding a new document did not mutate `[mcp]`, `[validation]`,
+/// existing `[documents.*]`, or existing `[links.relations.*]` entries.
+///
+/// # Errors
+///
+/// Returns a human-readable error if any protected config section or existing
+/// document/relation entry changed.
+pub fn verify_scaffold_preserves_security_policy(
+    before: &WorkspaceConfig,
+    after: &WorkspaceConfig,
+) -> Result<(), String> {
+    if after.mcp != before.mcp {
+        return Err("propose_document must not modify [mcp] configuration".to_owned());
+    }
+    if after.validation != before.validation {
+        return Err("propose_document must not modify [validation] configuration".to_owned());
+    }
+    for (slug, entry) in &before.documents {
+        match after.documents.get(slug) {
+            Some(updated) if updated == entry => {}
+            _ => {
+                return Err(format!(
+                    "propose_document must not modify existing document '{slug}'"
+                ));
+            }
+        }
+    }
+    for (relation, rule) in &before.links.relations {
+        match after.links.relations.get(relation) {
+            Some(updated) if updated == rule => {}
+            _ => {
+                return Err(format!(
+                    "propose_document must not modify existing link relation '{relation}'"
+                ));
+            }
+        }
+    }
+    Ok(())
+}
 
 /// Core item ratification fields always protected from MCP write mutations,
 /// even if omitted from `doctree.toml`'s `[mcp].forbidden_fields`.
@@ -275,5 +392,86 @@ mod tests {
                 }))
                 .is_ok()
         );
+    }
+
+    #[test]
+    fn agent_item_status_allows_only_draft_and_proposed() {
+        let draft: AgentItemStatus =
+            serde_json::from_value(serde_json::json!("draft")).expect("draft allowed");
+        assert_eq!(draft.into_item_status(), ItemStatus::Draft);
+        assert_eq!(draft.as_str(), "draft");
+
+        let proposed: AgentItemStatus =
+            serde_json::from_value(serde_json::json!("proposed")).expect("proposed allowed");
+        assert_eq!(proposed.into_item_status(), ItemStatus::Proposed);
+        assert_eq!(proposed.as_str(), "proposed");
+        assert_eq!(AgentItemStatus::default(), AgentItemStatus::Proposed);
+
+        for forbidden in ["active", "deprecated", "split", "merged", "retired"] {
+            assert!(
+                serde_json::from_value::<AgentItemStatus>(serde_json::json!(forbidden)).is_err(),
+                "status '{forbidden}' must be rejected for item creation"
+            );
+        }
+    }
+
+    #[test]
+    fn provenance_validation_checks_required_fields_and_sha256_format() {
+        let valid_hash = format!("sha256:{}", "a".repeat(64));
+        assert!(is_valid_source_hash(&valid_hash));
+        assert!(!is_valid_source_hash("sha256:abc"));
+        assert!(!is_valid_source_hash(&format!("sha256:{}", "A".repeat(64))));
+        assert!(!is_valid_source_hash(&"a".repeat(64)));
+        assert!(!is_valid_source_hash(&format!(
+            "sha256:{}g",
+            "a".repeat(63)
+        )));
+
+        let ok = vec![
+            Provenance {
+                source_type: "legacy_html".to_owned(),
+                source_ref: "docs/spec.html".to_owned(),
+                source_hash: Some(valid_hash.clone()),
+                excerpt_locator: Some("§01 / Table 1".to_owned()),
+                captured_at: Some("2026-12-30".to_owned()),
+            },
+            Provenance {
+                source_type: "adr".to_owned(),
+                source_ref: "ADR-0001".to_owned(),
+                source_hash: None,
+                excerpt_locator: None,
+                captured_at: None,
+            },
+        ];
+        assert!(validate_provenance_entries(&ok).is_ok());
+
+        for bad in [
+            Provenance {
+                source_type: "   ".to_owned(),
+                source_ref: "docs/spec.html".to_owned(),
+                source_hash: None,
+                excerpt_locator: None,
+                captured_at: None,
+            },
+            Provenance {
+                source_type: "legacy_html".to_owned(),
+                source_ref: String::new(),
+                source_hash: None,
+                excerpt_locator: None,
+                captured_at: None,
+            },
+            Provenance {
+                source_type: "legacy_html".to_owned(),
+                source_ref: "docs/spec.html".to_owned(),
+                source_hash: Some("sha256:DEAD".to_owned()),
+                excerpt_locator: None,
+                captured_at: None,
+            },
+        ] {
+            assert!(
+                validate_provenance_entries(&[bad]).is_err(),
+                "expected provenance entry to fail validation"
+            );
+        }
     }
 }

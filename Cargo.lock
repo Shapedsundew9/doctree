@@ -645,6 +645,7 @@ dependencies = [
  "clap",
  "doctree-core",
  "doctree-git",
+ "doctree-ingest",
  "doctree-render",
  "doctree-store",
  "doctree-store-sqlite",

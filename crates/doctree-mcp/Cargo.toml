@@ -14,6 +14,7 @@ path = "src/main.rs"
 clap.workspace = true
 doctree-core = { path = "../doctree-core" }
 doctree-git = { path = "../doctree-git" }
+doctree-ingest = { path = "../doctree-ingest" }
 doctree-render = { path = "../doctree-render" }
 doctree-store = { path = "../doctree-store" }
 doctree-store-sqlite = { path = "../doctree-store-sqlite" }

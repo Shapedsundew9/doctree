@@ -19,6 +19,8 @@ const EXPECTED_READ_TOOLS: &[&str] = &[
     "get_subtree",
     "impact_analysis",
     "list_suspect_links",
+    "prepare_source_document",
+    "read_source_section",
     "render_preview",
     "search_items",
     "trace_downstream",
@@ -26,7 +28,9 @@ const EXPECTED_READ_TOOLS: &[&str] = &[
 ];
 
 const FORBIDDEN_WRITE_TOOLS: &[&str] = &[
+    "propose_batch",
     "propose_deprecate_or_split",
+    "propose_document",
     "propose_item_edit",
     "propose_link",
     "propose_new_item",
@@ -171,10 +175,10 @@ fn envelope_shrinks_multi_array_payload_within_cap() {
 }
 
 #[test]
-fn read_only_registers_12_tools_and_read_write_registers_19_tools() {
+fn read_only_registers_14_tools_and_read_write_registers_23_tools() {
     let (_tmp, root) = copy_vision_fixture();
 
-    // Read-only mode: 12 read tools, 0 write tools.
+    // Read-only mode: 14 read tools, 0 write tools.
     let read_only_server = DoctreeMcpServer::new(&root, true).expect("create read-only server");
     let read_only_tools = read_only_server.list_tool_names();
     let expected_read: Vec<String> = EXPECTED_READ_TOOLS
@@ -189,7 +193,7 @@ fn read_only_registers_12_tools_and_read_write_registers_19_tools() {
         );
     }
 
-    // Read-write mode: 12 read tools + 7 write tools = 19 tools.
+    // Read-write mode: 14 read tools + 9 write tools = 23 tools.
     let read_write_server = DoctreeMcpServer::new(&root, false).expect("create read-write server");
     let read_write_tools = read_write_server.list_tool_names();
     let mut expected_all: Vec<String> = EXPECTED_READ_TOOLS
@@ -198,7 +202,7 @@ fn read_only_registers_12_tools_and_read_write_registers_19_tools() {
         .map(|s| (*s).to_owned())
         .collect();
     expected_all.sort();
-    assert_eq!(read_write_tools.len(), 19);
+    assert_eq!(read_write_tools.len(), 23);
     assert_eq!(read_write_tools, expected_all);
 }
 

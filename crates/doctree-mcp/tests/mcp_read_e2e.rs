@@ -23,6 +23,8 @@ const EXPECTED_READ_TOOLS: &[&str] = &[
     "get_subtree",
     "impact_analysis",
     "list_suspect_links",
+    "prepare_source_document",
+    "read_source_section",
     "render_preview",
     "search_items",
     "trace_downstream",
@@ -30,7 +32,9 @@ const EXPECTED_READ_TOOLS: &[&str] = &[
 ];
 
 const FORBIDDEN_WRITE_TOOLS: &[&str] = &[
+    "propose_batch",
     "propose_deprecate_or_split",
+    "propose_document",
     "propose_item_edit",
     "propose_link",
     "propose_new_item",
@@ -576,7 +580,7 @@ fn stdio_e2e_all_twelve_read_tools_and_clean_git_status() {
         .iter()
         .map(|s| (*s).to_owned())
         .collect();
-    assert_eq!(tool_names, expected, "expected exact 12 read tools");
+    assert_eq!(tool_names, expected, "expected exact 14 read tools");
     for write_tool in FORBIDDEN_WRITE_TOOLS {
         assert!(
             !tool_names.iter().any(|t| t == write_tool),

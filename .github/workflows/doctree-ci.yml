@@ -56,17 +56,30 @@ jobs:
       - name: Cache Cargo artifacts
         uses: Swatinem/rust-cache@v2
 
-      - name: Check canonical formatting
+      - name: Check canonical formatting (root dogfooding workspace)
+        run: cargo run -p doctree-cli -- fmt --check
+
+      - name: Validate workspace (root dogfooding workspace, strict + coverage)
+        run: cargo run -p doctree-cli -- validate --strict --check-coverage
+
+      - name: Check ratification integrity (root dogfooding workspace)
+        if: github.event_name == 'pull_request'
+        run: cargo run -p doctree-cli -- check-ratification --base "origin/${{ github.base_ref }}"
+
+      - name: Check rendered artifacts for drift (root dogfooding workspace)
+        run: cargo run -p doctree-cli -- render --check && git diff --exit-code spec/generated/
+
+      - name: Check canonical formatting (examples/vision)
         run: cargo run -p doctree-cli -- --root examples/vision fmt --check
 
-      - name: Validate workspace (strict + coverage)
+      - name: Validate workspace (examples/vision, strict + coverage)
         run: cargo run -p doctree-cli -- --root examples/vision validate --strict --check-coverage
 
-      - name: Check ratification integrity
+      - name: Check ratification integrity (examples/vision)
         if: github.event_name == 'pull_request'
         run: cargo run -p doctree-cli -- --root examples/vision check-ratification --base "origin/${{ github.base_ref }}"
 
-      - name: Check rendered artifacts for drift
+      - name: Check rendered artifacts for drift (examples/vision)
         run: cargo run -p doctree-cli -- --root examples/vision render --check && git diff --exit-code examples/vision/generated/
 
   html-smoke:

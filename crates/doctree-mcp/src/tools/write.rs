@@ -1,4 +1,4 @@
-//! All 7 worktree-isolated write MCP tools defined by `SPEC-REQ-ARCH-001` §8.
+//! All 9 worktree-isolated write MCP tools (`SPEC-REQ-ARCH-001` §8 + M5 ingestion suite).
 //!
 //! Write tools are registered in [`DoctreeMcpServer::tool_router`] ONLY when
 //! `!read_only && !config.mcp.read_only`. Every mutation executes inside an
@@ -12,11 +12,13 @@ use std::fs;
 use std::path::{Component, Path};
 
 use doctree_core::{
-    Authorship, CORE_ITEM_SCHEMA_FILE, Item, ItemKind, ItemStatus, Lifecycle, Link, LoadedDocument,
-    LoadedWorkspace, OUTLINE_SCHEMA_FILE, Outline, OutlineNode, ReviewInfo, ValidateOptions,
-    ValidationReport, WorkspaceConfig, compute_normative_hash, format_item_toml,
-    format_outline_toml, is_tombstone, item_relative_path, load_workspace, mint_unique_id,
-    validate_transition, validate_workspace,
+    Authorship, CONFIG_FILE_NAME, CORE_ITEM_SCHEMA_FILE, DocumentProfile, Item, ItemKind,
+    ItemStatus, Lifecycle, Link, LoadedDocument, LoadedWorkspace, NewDocumentRequest,
+    OUTLINE_SCHEMA_FILE, Outline, OutlineNode, OutlineNodeKind, Provenance, RenderHint, ReviewInfo,
+    ValidateOptions, ValidationReport, WorkspaceConfig, compute_normative_hash,
+    extract_schema_directive, format_item_toml, format_outline_toml, is_tombstone,
+    item_relative_path, load_outline_from_str, load_workspace, mint_unique_id,
+    plan_document_scaffold, validate_transition, validate_workspace,
 };
 use doctree_git::{DEFAULT_SESSION_PREFIX, SessionConfig, WorktreeManager, WorktreeSession};
 use doctree_render::{RenderOptions, render_html, render_markdown};
@@ -31,9 +33,15 @@ use serde_json::{Map, Value, json};
 
 use crate::envelope::UNTRUSTED_DATA_NOTICE;
 use crate::server::{DoctreeMcpServer, McpServerError};
-use crate::tools::guard::ForbiddenFieldGuard;
+use crate::tools::guard::{
+    AgentItemStatus, ForbiddenFieldGuard, validate_provenance_entries,
+    verify_scaffold_preserves_security_policy,
+};
 
 const MAX_VALIDATION_LIST_ROWS: usize = 10_000;
+
+/// Maximum number of new items permitted in a single `propose_batch` call.
+pub const MAX_BATCH_ITEMS: usize = 100;
 
 /// Parameters for `propose_new_item`.
 #[derive(Debug, Clone, Deserialize, JsonSchema)]
@@ -48,6 +56,13 @@ pub struct ProposeNewItemParams {
     pub title: String,
     /// Atomic normative claim text.
     pub statement: String,
+    /// Optional lifecycle status (`draft` or `proposed`; defaults to `proposed`).
+    /// Never permits `active`, `deprecated`, `split`, `merged`, or `retired`.
+    #[serde(default)]
+    pub status: Option<AgentItemStatus>,
+    /// Optional additional normative notes (included in canonical `normative_hash`).
+    #[serde(default)]
+    pub normative_notes: Option<String>,
     /// Optional non-normative rationale.
     #[serde(default)]
     pub rationale: Option<String>,
@@ -57,6 +72,9 @@ pub struct ProposeNewItemParams {
     /// Optional tags (sorted and deduplicated automatically).
     #[serde(default)]
     pub tags: Option<Vec<String>>,
+    /// Optional external source provenance entries (`[[provenance]]`).
+    #[serde(default)]
+    pub provenance: Option<Vec<Provenance>>,
     /// Optional outline node ID to append the new item ID to.
     #[serde(default)]
     pub section_node_id: Option<String>,
@@ -211,6 +229,136 @@ pub struct ProposeOutlineReorderParams {
 pub struct ValidateWorktreeParams {
     /// Isolated agent worktree session identifier (`^[a-zA-Z0-9_-]{1,64}$`).
     pub session_id: String,
+}
+
+/// Parameters for `propose_document`.
+#[derive(Debug, Clone, Deserialize, JsonSchema)]
+pub struct ProposeDocumentParams {
+    /// Isolated agent worktree session identifier (`^[a-zA-Z0-9_-]{1,64}$`).
+    pub session_id: String,
+    /// Unique lowercase document slug matching `^[a-z0-9][a-z0-9_-]{0,63}$`.
+    pub slug: String,
+    /// Permanent neutral ID prefix matching `^[A-Z][A-Z0-9]{1,5}$`.
+    pub prefix: String,
+    /// Human-readable document title.
+    pub title: String,
+    /// Optional authoring and validation profile (`vision`, `requirements`, `architecture`, or `custom`).
+    #[serde(default)]
+    pub profile: Option<DocumentProfile>,
+    /// Optional workspace-relative document directory (defaults to `docs/<slug>`).
+    #[serde(default)]
+    pub path: Option<String>,
+    /// Optional compare-and-swap (CAS) base commit SHA.
+    #[serde(default)]
+    pub base_sha: Option<String>,
+    /// Validate and return unified diff without committing (defaults to `false`).
+    #[serde(default)]
+    pub dry_run: Option<bool>,
+}
+
+/// Outline node creation or update entry inside [`ProposeBatchParams`].
+#[derive(Debug, Clone, Deserialize, JsonSchema)]
+pub struct BatchOutlineNodeSpec {
+    /// Stable outline node identifier within the target document.
+    pub id: String,
+    /// Structural kind (`section` or `subsection`).
+    pub kind: OutlineNodeKind,
+    /// Section heading text.
+    pub title: String,
+    /// Optional parent node ID (references an existing node or an earlier node in this batch).
+    #[serde(default)]
+    pub parent_node_id: Option<String>,
+    /// Whether this node participates in hierarchical numbering.
+    #[serde(default)]
+    pub number: Option<bool>,
+    /// Optional rendering instructions for items inside this node.
+    #[serde(default)]
+    pub render: Option<RenderHint>,
+    /// Ordered item references to append (existing permanent IDs or `$temp_id` aliases from `items`).
+    #[serde(default)]
+    pub items: Option<Vec<String>>,
+}
+
+/// Atomic item specification inside [`ProposeBatchParams`].
+#[derive(Debug, Clone, Deserialize, JsonSchema)]
+pub struct BatchItemSpec {
+    /// Optional batch-local alias (must start with `$`, e.g., `"$inv-1"`, and be unique within the batch).
+    #[serde(default)]
+    pub temp_id: Option<String>,
+    /// Semantic item kind.
+    pub kind: ItemKind,
+    /// Optional lifecycle status (`draft` or `proposed`; defaults to `proposed`).
+    #[serde(default)]
+    pub status: Option<AgentItemStatus>,
+    /// Concise item title.
+    pub title: String,
+    /// Atomic normative claim text.
+    pub statement: String,
+    /// Optional additional normative notes (included in canonical `normative_hash`).
+    #[serde(default)]
+    pub normative_notes: Option<String>,
+    /// Optional non-normative rationale.
+    #[serde(default)]
+    pub rationale: Option<String>,
+    /// Optional non-normative notes.
+    #[serde(default)]
+    pub notes: Option<String>,
+    /// Optional tags (sorted and deduplicated automatically).
+    #[serde(default)]
+    pub tags: Option<Vec<String>>,
+    /// Optional external source provenance entries (`[[provenance]]`).
+    #[serde(default)]
+    pub provenance: Option<Vec<Provenance>>,
+    /// Optional `[ext.*]` extension payloads keyed by extension domain.
+    #[serde(default)]
+    pub ext: Option<BTreeMap<String, Value>>,
+    /// Optional origin author identity (defaults to `"agent:<session_id>"`).
+    #[serde(default)]
+    pub author: Option<String>,
+    /// Optional outline node ID to append the minted item ID to.
+    #[serde(default)]
+    pub section_node_id: Option<String>,
+}
+
+/// Directed traceability link specification inside [`ProposeBatchParams`].
+#[derive(Debug, Clone, Deserialize, JsonSchema)]
+pub struct BatchLinkSpec {
+    /// Source item ID or `$temp_id` alias declared in `items`.
+    pub src: String,
+    /// Relation name configured in `doctree.toml`.
+    pub relation: String,
+    /// Target item ID or `$temp_id` alias declared in `items`.
+    pub dst: String,
+    /// Optional explanatory note for the link.
+    #[serde(default)]
+    pub note: Option<String>,
+}
+
+/// Parameters for `propose_batch`.
+#[derive(Debug, Clone, Deserialize, JsonSchema)]
+pub struct ProposeBatchParams {
+    /// Isolated agent worktree session identifier (`^[a-zA-Z0-9_-]{1,64}$`).
+    pub session_id: String,
+    /// Target document slug configured in `doctree.toml`.
+    pub doc: String,
+    /// Optional single-line commit summary (prefixed with `spec(mcp):` if omitted).
+    #[serde(default)]
+    pub commit_message: Option<String>,
+    /// Optional outline section/subsection creations or updates.
+    #[serde(default)]
+    pub outline_nodes: Option<Vec<BatchOutlineNodeSpec>>,
+    /// New items to mint and create atomically (up to [`MAX_BATCH_ITEMS`]).
+    #[serde(default)]
+    pub items: Vec<BatchItemSpec>,
+    /// Optional traceability links referencing existing permanent IDs or `$temp_id` aliases.
+    #[serde(default)]
+    pub links: Option<Vec<BatchLinkSpec>>,
+    /// Optional compare-and-swap (CAS) base commit SHA.
+    #[serde(default)]
+    pub base_sha: Option<String>,
+    /// Validate and return unified diff without committing (defaults to `false`).
+    #[serde(default)]
+    pub dry_run: Option<bool>,
 }
 
 /// Internal bundle returned after validating a worktree workspace with
@@ -376,6 +524,48 @@ impl DoctreeMcpServer {
             Err(err) => Ok(err.into_call_tool_error()),
         }
     }
+
+    /// Scaffolds a new document inside an isolated agent worktree without mutating security settings.
+    #[tool(
+        name = "propose_document",
+        description = "Scaffold a new document (doctree.toml entry, doc.toml, outline.toml, items/) inside an isolated agent Git worktree using doctree-core scaffolding while keeping [mcp], [validation], and existing documents untouched.",
+        annotations(
+            read_only_hint = false,
+            destructive_hint = false,
+            idempotent_hint = false,
+            open_world_hint = false
+        )
+    )]
+    pub async fn propose_document(
+        &self,
+        Parameters(params): Parameters<ProposeDocumentParams>,
+    ) -> Result<CallToolResult, ErrorData> {
+        let res = self
+            .run_blocking(move |srv| srv.exec_propose_document(params))
+            .await;
+        self.finish_write_outcome(res)
+    }
+
+    /// Atomically creates outline nodes, up to 100 items, and cross-links resolving `$temp_id` aliases in one commit.
+    #[tool(
+        name = "propose_batch",
+        description = "Atomically ingest outline nodes, up to 100 draft/proposed items (with provenance and normative_notes), and cross-links using $temp_id aliases in a single validated agent worktree commit. Rolls back cleanly on any failure.",
+        annotations(
+            read_only_hint = false,
+            destructive_hint = false,
+            idempotent_hint = false,
+            open_world_hint = false
+        )
+    )]
+    pub async fn propose_batch(
+        &self,
+        Parameters(params): Parameters<ProposeBatchParams>,
+    ) -> Result<CallToolResult, ErrorData> {
+        let res = self
+            .run_blocking(move |srv| srv.exec_propose_batch(params))
+            .await;
+        self.finish_write_outcome(res)
+    }
 }
 
 impl DoctreeMcpServer {
@@ -428,6 +618,9 @@ impl DoctreeMcpServer {
             )));
         }
 
+        let provenance = params.provenance.unwrap_or_default();
+        validate_provenance_entries(&provenance).map_err(McpServerError::InvalidInput)?;
+
         let existing_ids: BTreeSet<String> = ws
             .all_items()
             .into_iter()
@@ -435,47 +628,29 @@ impl DoctreeMcpServer {
             .collect();
         let id = mint_unique_id(&doc.config.prefix, ws.config.id.length, &existing_ids)?;
 
-        let mut tags = params.tags.unwrap_or_default();
-        tags.sort();
-        tags.dedup();
-
-        let origin_author = params
-            .author
-            .filter(|a| !a.trim().is_empty())
-            .unwrap_or_else(|| format!("agent:{}", session.session_id));
-
-        let mut item = Item {
-            schema_version: ws.config.project.schema_version.clone(),
-            id: id.clone(),
-            doc: params.doc.clone(),
-            kind: params.kind,
-            status: ItemStatus::Proposed,
-            title: params.title,
-            statement: params.statement,
-            normative_notes: None,
-            rationale: params.rationale,
-            notes: params.notes,
-            tags,
-            review: None,
-            authorship: Authorship {
-                origin_author,
-                contributors: Vec::new(),
-                source_system: Some("mcp".to_owned()),
-            },
-            provenance: Vec::new(),
-            links: Vec::new(),
-            lifecycle: None,
-            meta: None,
-            ext: params.ext.unwrap_or_default(),
-        };
-
-        let normative_hash = compute_normative_hash(&item, &ws.config);
-        item.review = Some(ReviewInfo {
-            normative_hash: Some(normative_hash.clone()),
-            reviewed_hash: None,
-            ratified_by: None,
-            ratified_at: None,
-        });
+        let status = params.status.unwrap_or_default().into_item_status();
+        let item = build_proposed_item(
+            &ws.config,
+            id.clone(),
+            &params.doc,
+            params.kind,
+            status,
+            params.title,
+            params.statement,
+            params.normative_notes,
+            params.rationale,
+            params.notes,
+            params.tags,
+            provenance,
+            params.ext,
+            params.author,
+            &session.session_id,
+        );
+        let normative_hash = item
+            .review
+            .as_ref()
+            .and_then(|r| r.normative_hash.clone())
+            .unwrap_or_default();
 
         let updated_outline = match params.section_node_id.as_deref() {
             Some(section_id) => Some(prepare_outline_append(doc, section_id, &id, &params.doc)?),
@@ -504,9 +679,11 @@ impl DoctreeMcpServer {
         let extra = json!({
             "id": id,
             "doc": params.doc,
+            "status": status.as_str(),
             "path": rel_item_posix,
             "normative_hash": normative_hash,
             "section_node_id": params.section_node_id,
+            "provenance_count": item.provenance.len(),
         });
         let commit_msg = format!("spec(mcp): propose new item {id} in {}", params.doc);
         self.finalize_write(
@@ -980,6 +1157,490 @@ impl DoctreeMcpServer {
         }))
     }
 
+    fn exec_propose_document(
+        &self,
+        params: ProposeDocumentParams,
+    ) -> Result<WriteToolOutcome, McpServerError> {
+        self.ensure_writable()?;
+        let config = self.config_snapshot()?;
+        let manager = self.worktree_manager(&config);
+        let dry_run = params.dry_run.unwrap_or(false);
+        let session = manager.ensure_session(&params.session_id, params.base_sha.as_deref())?;
+        let ws_root = manager.worktree_workspace_path(&session)?;
+
+        let config_path = ws_root.join(CONFIG_FILE_NAME);
+        let raw_config_toml =
+            fs::read_to_string(&config_path).map_err(|source| McpServerError::Io {
+                path: config_path.clone(),
+                source,
+            })?;
+        let before_config = WorkspaceConfig::from_toml_str(&raw_config_toml, CONFIG_FILE_NAME)?;
+
+        let request = NewDocumentRequest {
+            slug: params.slug,
+            prefix: params.prefix,
+            title: Some(params.title),
+            profile: params.profile,
+            path: params.path,
+        };
+        let plan = plan_document_scaffold(&raw_config_toml, &request)?;
+        let after_config =
+            WorkspaceConfig::from_toml_str(&plan.updated_config_toml, CONFIG_FILE_NAME)?;
+        verify_scaffold_preserves_security_policy(&before_config, &after_config)
+            .map_err(McpServerError::InvalidInput)?;
+
+        ensure_no_symlink_escape(&ws_root, &plan.rel_path)?;
+        let doc_toml_abs = ws_root.join(&plan.doc_toml_path);
+        let outline_toml_abs = ws_root.join(&plan.outline_toml_path);
+        let items_dir_abs = ws_root.join(&plan.items_dir_path);
+
+        if doc_toml_abs.exists() {
+            return Err(McpServerError::InvalidInput(format!(
+                "refusing to overwrite existing file '{}'",
+                plan.doc_toml_path
+            )));
+        }
+        if outline_toml_abs.exists() {
+            return Err(McpServerError::InvalidInput(format!(
+                "refusing to overwrite existing file '{}'",
+                plan.outline_toml_path
+            )));
+        }
+
+        // Canonicalize scaffolded outline.toml so `format_outline_toml` matches
+        // verbatim during pre-commit canonical formatting checks (scaffold emits
+        // an explicit `nodes = []`, while `format_outline_toml` omits empty `nodes`).
+        let (outline, outline_directive) =
+            load_outline_from_str(Path::new(&plan.outline_toml_path), &plan.outline_toml)?;
+        let canonical_outline = format_outline_toml(
+            &outline,
+            outline_directive
+                .as_deref()
+                .or_else(|| extract_schema_directive(&plan.outline_toml)),
+        );
+
+        let write_res = (|| -> Result<(), McpServerError> {
+            fs::create_dir_all(&items_dir_abs).map_err(|source| McpServerError::Io {
+                path: items_dir_abs.clone(),
+                source,
+            })?;
+            write_text_file(&config_path, &plan.updated_config_toml)?;
+            write_text_file(&doc_toml_abs, &plan.doc_toml)?;
+            write_text_file(&outline_toml_abs, &canonical_outline)?;
+            Ok(())
+        })();
+        if let Err(err) = write_res {
+            let _ = manager.reset_session(&session);
+            return Err(err);
+        }
+
+        let modified_paths = vec![
+            CONFIG_FILE_NAME.to_owned(),
+            plan.doc_toml_path.clone(),
+            plan.outline_toml_path.clone(),
+        ];
+        let extra = json!({
+            "slug": plan.slug,
+            "prefix": plan.prefix,
+            "title": plan.title,
+            "profile": plan.profile.map(DocumentProfile::as_str),
+            "path": plan.rel_path,
+            "doc_toml_path": plan.doc_toml_path,
+            "outline_toml_path": plan.outline_toml_path,
+            "items_dir_path": plan.items_dir_path,
+            "added_relations": plan.added_relations,
+            "modified_paths": modified_paths,
+        });
+        let commit_msg = format!("spec(mcp): propose new document {}", plan.slug);
+        self.finalize_write(
+            &manager,
+            &session,
+            &ws_root,
+            &modified_paths,
+            &commit_msg,
+            dry_run,
+            extra,
+        )
+    }
+
+    #[allow(clippy::too_many_lines)]
+    fn exec_propose_batch(
+        &self,
+        params: ProposeBatchParams,
+    ) -> Result<WriteToolOutcome, McpServerError> {
+        self.ensure_writable()?;
+
+        let outline_specs = params.outline_nodes.unwrap_or_default();
+        let link_specs = params.links.unwrap_or_default();
+        let item_specs = params.items;
+
+        if item_specs.is_empty() && outline_specs.is_empty() && link_specs.is_empty() {
+            return Err(McpServerError::InvalidInput(
+                "propose_batch requires at least one item, outline node, or link".to_owned(),
+            ));
+        }
+        if item_specs.len() > MAX_BATCH_ITEMS {
+            return Err(McpServerError::InvalidInput(format!(
+                "propose_batch supports at most {MAX_BATCH_ITEMS} items per call (got {})",
+                item_specs.len()
+            )));
+        }
+
+        let config = self.config_snapshot()?;
+        let manager = self.worktree_manager(&config);
+        let dry_run = params.dry_run.unwrap_or(false);
+        let session = manager.ensure_session(&params.session_id, params.base_sha.as_deref())?;
+        let ws_root = manager.worktree_workspace_path(&session)?;
+
+        let ws = load_workspace(&ws_root)?;
+        let doc = ws.document(&params.doc).ok_or_else(|| {
+            McpServerError::NotFound(format!("document not found: {}", params.doc))
+        })?;
+
+        // Phase 1: Validate items, provenance, allowed kinds, and mint unique IDs in memory.
+        let mut existing_ids: BTreeSet<String> = ws
+            .all_items()
+            .into_iter()
+            .map(|loaded| loaded.item.id.clone())
+            .collect();
+        let mut id_map: BTreeMap<String, String> = BTreeMap::new();
+        let mut new_items: Vec<(Option<String>, Option<String>, Item)> =
+            Vec::with_capacity(item_specs.len());
+        let mut new_item_indices: BTreeMap<String, usize> = BTreeMap::new();
+
+        for (idx, spec) in item_specs.into_iter().enumerate() {
+            if let Some(allowed) = &doc.config.allowed_kinds
+                && !allowed.contains(&spec.kind)
+            {
+                return Err(McpServerError::InvalidInput(format!(
+                    "items[{idx}]: item kind '{}' is not allowed in document '{}'",
+                    spec.kind, params.doc
+                )));
+            }
+
+            let provenance = spec.provenance.unwrap_or_default();
+            validate_provenance_entries(&provenance)
+                .map_err(|msg| McpServerError::InvalidInput(format!("items[{idx}]: {msg}")))?;
+
+            let temp_id = match spec.temp_id {
+                Some(raw) => {
+                    validate_temp_id(&raw).map_err(|msg| {
+                        McpServerError::InvalidInput(format!("items[{idx}]: {msg}"))
+                    })?;
+                    if id_map.contains_key(&raw) {
+                        return Err(McpServerError::InvalidInput(format!(
+                            "items[{idx}]: duplicate temp_id '{raw}'"
+                        )));
+                    }
+                    Some(raw)
+                }
+                None => None,
+            };
+
+            let id = mint_unique_id(&doc.config.prefix, ws.config.id.length, &existing_ids)?;
+            existing_ids.insert(id.clone());
+            if let Some(alias) = &temp_id {
+                id_map.insert(alias.clone(), id.clone());
+            }
+
+            let status = spec.status.unwrap_or_default().into_item_status();
+            let item = build_proposed_item(
+                &ws.config,
+                id.clone(),
+                &params.doc,
+                spec.kind,
+                status,
+                spec.title,
+                spec.statement,
+                spec.normative_notes,
+                spec.rationale,
+                spec.notes,
+                spec.tags,
+                provenance,
+                spec.ext,
+                spec.author,
+                &session.session_id,
+            );
+
+            let pos = new_items.len();
+            new_item_indices.insert(id, pos);
+            new_items.push((temp_id, spec.section_node_id, item));
+        }
+
+        // Phase 2: Build combined view of existing + new items and validate/apply outline updates.
+        let mut updated_outline = doc.outline.clone();
+        let mut outline_changed = false;
+        let known_item_ids: BTreeSet<String> = ws
+            .all_items()
+            .into_iter()
+            .map(|loaded| loaded.item.id.clone())
+            .chain(new_item_indices.keys().cloned())
+            .collect();
+
+        for (idx, node_spec) in outline_specs.into_iter().enumerate() {
+            let node_id = node_spec.id.trim().to_owned();
+            if node_id.is_empty() {
+                return Err(McpServerError::InvalidInput(format!(
+                    "outline_nodes[{idx}].id must not be empty"
+                )));
+            }
+            let title = node_spec.title.trim().to_owned();
+            if title.is_empty() {
+                return Err(McpServerError::InvalidInput(format!(
+                    "outline_nodes[{idx}].title must not be empty"
+                )));
+            }
+
+            let mut resolved_items = Vec::new();
+            for raw_ref in node_spec.items.unwrap_or_default() {
+                let resolved =
+                    resolve_batch_ref(&raw_ref, &id_map, &known_item_ids).map_err(|msg| {
+                        McpServerError::InvalidInput(format!("outline_nodes[{idx}]: {msg}"))
+                    })?;
+                if !resolved_items.contains(&resolved) {
+                    resolved_items.push(resolved);
+                }
+            }
+
+            if let Some(existing_node) = find_outline_node_mut(&mut updated_outline.nodes, &node_id)
+            {
+                existing_node.title = title;
+                if let Some(number) = node_spec.number {
+                    existing_node.number = Some(number);
+                }
+                if let Some(render) = node_spec.render {
+                    existing_node.render = Some(render);
+                }
+                for item_id in resolved_items {
+                    if !existing_node.items.contains(&item_id) {
+                        existing_node.items.push(item_id);
+                    }
+                }
+            } else {
+                let new_node = OutlineNode {
+                    id: node_id.clone(),
+                    kind: node_spec.kind,
+                    title,
+                    number: node_spec.number,
+                    render: node_spec.render,
+                    items: resolved_items,
+                    children: Vec::new(),
+                };
+                if let Some(parent_id) = node_spec.parent_node_id.as_deref() {
+                    let parent = find_outline_node_mut(&mut updated_outline.nodes, parent_id)
+                        .ok_or_else(|| {
+                            McpServerError::NotFound(format!(
+                                "outline_nodes[{idx}]: parent node '{parent_id}' not found in document '{}'",
+                                params.doc
+                            ))
+                        })?;
+                    parent.children.push(new_node);
+                } else {
+                    updated_outline.nodes.push(new_node);
+                }
+            }
+            outline_changed = true;
+        }
+
+        for (_temp_id, section_node_id, item) in &new_items {
+            if let Some(sec_id) = section_node_id.as_deref() {
+                if !append_item_to_section(&mut updated_outline.nodes, sec_id, &item.id) {
+                    return Err(McpServerError::NotFound(format!(
+                        "outline section '{sec_id}' not found in document '{}'",
+                        params.doc
+                    )));
+                }
+                outline_changed = true;
+            }
+        }
+
+        // Phase 3: Resolve and validate all links against combined graph (existing + new).
+        let mut adjacency: BTreeMap<String, BTreeMap<String, Vec<String>>> = BTreeMap::new();
+        for loaded in ws.all_items() {
+            for link in &loaded.item.links {
+                adjacency
+                    .entry(link.relation.clone())
+                    .or_default()
+                    .entry(loaded.item.id.clone())
+                    .or_default()
+                    .push(link.target.clone());
+            }
+        }
+
+        let mut modified_existing: BTreeMap<String, Item> = BTreeMap::new();
+        let mut created_links = Vec::with_capacity(link_specs.len());
+
+        for (idx, link_spec) in link_specs.into_iter().enumerate() {
+            let src_id = resolve_batch_ref(&link_spec.src, &id_map, &known_item_ids)
+                .map_err(|msg| McpServerError::InvalidInput(format!("links[{idx}].src: {msg}")))?;
+            let dst_id = resolve_batch_ref(&link_spec.dst, &id_map, &known_item_ids)
+                .map_err(|msg| McpServerError::InvalidInput(format!("links[{idx}].dst: {msg}")))?;
+
+            let (src_kind, src_links_snapshot) = if let Some(&pos) = new_item_indices.get(&src_id) {
+                (&new_items[pos].2.kind, &new_items[pos].2.links)
+            } else if let Some(modified) = modified_existing.get(&src_id) {
+                (&modified.kind, &modified.links)
+            } else if let Some(existing) = ws.item(&src_id) {
+                (&existing.item.kind, &existing.item.links)
+            } else {
+                return Err(McpServerError::NotFound(format!(
+                    "links[{idx}]: source item not found: {src_id}"
+                )));
+            };
+
+            let (dst_kind, dst_status) = if let Some(&pos) = new_item_indices.get(&dst_id) {
+                (new_items[pos].2.kind, new_items[pos].2.status)
+            } else if let Some(existing) = ws.item(&dst_id) {
+                (existing.item.kind, existing.item.status)
+            } else {
+                return Err(McpServerError::NotFound(format!(
+                    "links[{idx}]: target item not found: {dst_id}"
+                )));
+            };
+
+            validate_link_rule_with_adjacency(
+                &ws,
+                *src_kind,
+                &src_id,
+                dst_kind,
+                dst_status,
+                &dst_id,
+                &link_spec.relation,
+                adjacency.get(&link_spec.relation),
+            )
+            .map_err(|err| match err {
+                McpServerError::InvalidInput(msg) => {
+                    McpServerError::InvalidInput(format!("links[{idx}]: {msg}"))
+                }
+                other => other,
+            })?;
+
+            if src_links_snapshot
+                .iter()
+                .any(|l| l.relation == link_spec.relation && l.target == dst_id)
+            {
+                return Err(McpServerError::InvalidInput(format!(
+                    "links[{idx}]: link '{src_id}' -> '{dst_id}' ({}) already exists",
+                    link_spec.relation
+                )));
+            }
+
+            // Spec §8: leave target_hash, reviewed_by, and reviewed_at strictly unset.
+            let new_link = Link {
+                relation: link_spec.relation.clone(),
+                target: dst_id.clone(),
+                target_hash: None,
+                reviewed_by: None,
+                reviewed_at: None,
+                note: link_spec.note,
+            };
+
+            if let Some(&pos) = new_item_indices.get(&src_id) {
+                new_items[pos].2.links.push(new_link);
+            } else {
+                let entry = modified_existing.entry(src_id.clone()).or_insert_with(|| {
+                    ws.item(&src_id)
+                        .expect("existing source verified")
+                        .item
+                        .clone()
+                });
+                entry.links.push(new_link);
+            }
+
+            adjacency
+                .entry(link_spec.relation.clone())
+                .or_default()
+                .entry(src_id.clone())
+                .or_default()
+                .push(dst_id.clone());
+
+            created_links.push(json!({
+                "src": src_id,
+                "relation": link_spec.relation,
+                "dst": dst_id,
+            }));
+        }
+
+        // Phase 4: Persist all files inside the worktree; rollback cleanly on any I/O failure.
+        let mut modified_paths_set = BTreeSet::new();
+        let mut created_items = Vec::with_capacity(new_items.len());
+        let item_count = new_items.len();
+
+        let write_res = (|| -> Result<(), McpServerError> {
+            for (temp_id, section_node_id, item) in new_items {
+                let rel_item_path =
+                    item_relative_path(&doc.config.path, &item.id, ws.config.storage.shard_depth)?;
+                let rel_item_dir = rel_item_path.parent().unwrap_or_else(|| Path::new(""));
+                let item_schema_rel = relative_path_posix(
+                    rel_item_dir,
+                    Path::new(&format!(".doctree/schemas/{CORE_ITEM_SCHEMA_FILE}")),
+                );
+                let schema_directive = format!("#:schema {item_schema_rel}");
+                let formatted = format_item_toml(&item, Some(&schema_directive));
+                write_text_file(&ws_root.join(&rel_item_path), &formatted)?;
+
+                let rel_posix = path_to_posix(&rel_item_path);
+                modified_paths_set.insert(rel_posix.clone());
+                created_items.push(json!({
+                    "id": item.id,
+                    "temp_id": temp_id,
+                    "doc": item.doc,
+                    "kind": item.kind.as_str(),
+                    "status": item.status.as_str(),
+                    "path": rel_posix,
+                    "normative_hash": item.review.as_ref().and_then(|r| r.normative_hash.as_deref()),
+                    "section_node_id": section_node_id,
+                    "provenance_count": item.provenance.len(),
+                }));
+            }
+
+            for (existing_id, updated_item) in modified_existing {
+                let loaded = ws
+                    .item(&existing_id)
+                    .expect("existing modified item present");
+                let formatted = format_item_toml(&updated_item, loaded.schema_directive.as_deref());
+                write_text_file(&ws_root.join(&loaded.source_path), &formatted)?;
+                modified_paths_set.insert(loaded.source_path_posix());
+            }
+
+            if outline_changed {
+                let directive = outline_schema_directive(doc);
+                let formatted = format_outline_toml(&updated_outline, Some(&directive));
+                write_text_file(&ws_root.join(&doc.outline_path), &formatted)?;
+                modified_paths_set.insert(path_to_posix(&doc.outline_path));
+            }
+            Ok(())
+        })();
+
+        if let Err(err) = write_res {
+            let _ = manager.reset_session(&session);
+            return Err(err);
+        }
+
+        let modified_paths: Vec<String> = modified_paths_set.into_iter().collect();
+        let extra = json!({
+            "doc": params.doc,
+            "id_map": id_map,
+            "created_items": created_items,
+            "created_links": created_links,
+            "modified_paths": modified_paths,
+        });
+        let commit_msg = sanitize_batch_commit_message(
+            params.commit_message.as_deref(),
+            &params.doc,
+            item_count,
+        );
+        self.finalize_write(
+            &manager,
+            &session,
+            &ws_root,
+            &modified_paths,
+            &commit_msg,
+            dry_run,
+            extra,
+        )
+    }
+
     #[allow(clippy::too_many_arguments)]
     fn finalize_write(
         &self,
@@ -1172,48 +1833,6 @@ fn validate_proposed_link(
     dst: &Item,
     relation: &str,
 ) -> Result<(), McpServerError> {
-    if relation.trim().is_empty() {
-        return Err(McpServerError::InvalidInput(
-            "link relation must not be empty".to_owned(),
-        ));
-    }
-
-    if ws.config.validation.forbid_links_to_tombstones && is_tombstone(dst.status) {
-        return Err(McpServerError::InvalidInput(format!(
-            "cannot link to tombstone item '{}' (status '{}')",
-            dst.id, dst.status
-        )));
-    }
-
-    if let Some(rule) = ws.config.links.relations.get(relation) {
-        if !rule.allowed_from.is_empty() && !rule.allowed_from.contains(&src.kind) {
-            return Err(McpServerError::InvalidInput(format!(
-                "relation '{relation}' is not allowed from item kind '{}'",
-                src.kind
-            )));
-        }
-        if !rule.allowed_to.is_empty() && !rule.allowed_to.contains(&dst.kind) {
-            return Err(McpServerError::InvalidInput(format!(
-                "relation '{relation}' is not allowed to target item '{}' of kind '{}'",
-                dst.id, dst.kind
-            )));
-        }
-        if rule.acyclic && creates_cycle(ws, relation, &src.id, &dst.id) {
-            return Err(McpServerError::InvalidInput(format!(
-                "adding link '{}' -> '{}' ({relation}) would introduce a cycle in acyclic relation '{relation}'",
-                src.id, dst.id
-            )));
-        }
-    }
-
-    Ok(())
-}
-
-fn creates_cycle(ws: &LoadedWorkspace, relation: &str, src_id: &str, dst_id: &str) -> bool {
-    if src_id == dst_id {
-        return true;
-    }
-
     let mut adj: BTreeMap<String, Vec<String>> = BTreeMap::new();
     for loaded in ws.all_items() {
         for link in &loaded.item.links {
@@ -1224,6 +1843,73 @@ fn creates_cycle(ws: &LoadedWorkspace, relation: &str, src_id: &str, dst_id: &st
             }
         }
     }
+    validate_link_rule_with_adjacency(
+        ws,
+        src.kind,
+        &src.id,
+        dst.kind,
+        dst.status,
+        &dst.id,
+        relation,
+        Some(&adj),
+    )
+}
+
+#[allow(clippy::too_many_arguments)]
+fn validate_link_rule_with_adjacency(
+    ws: &LoadedWorkspace,
+    src_kind: ItemKind,
+    src_id: &str,
+    dst_kind: ItemKind,
+    dst_status: ItemStatus,
+    dst_id: &str,
+    relation: &str,
+    adjacency: Option<&BTreeMap<String, Vec<String>>>,
+) -> Result<(), McpServerError> {
+    if relation.trim().is_empty() {
+        return Err(McpServerError::InvalidInput(
+            "link relation must not be empty".to_owned(),
+        ));
+    }
+
+    if ws.config.validation.forbid_links_to_tombstones && is_tombstone(dst_status) {
+        return Err(McpServerError::InvalidInput(format!(
+            "cannot link to tombstone item '{dst_id}' (status '{dst_status}')"
+        )));
+    }
+
+    if let Some(rule) = ws.config.links.relations.get(relation) {
+        if !rule.allowed_from.is_empty() && !rule.allowed_from.contains(&src_kind) {
+            return Err(McpServerError::InvalidInput(format!(
+                "relation '{relation}' is not allowed from item kind '{src_kind}'"
+            )));
+        }
+        if !rule.allowed_to.is_empty() && !rule.allowed_to.contains(&dst_kind) {
+            return Err(McpServerError::InvalidInput(format!(
+                "relation '{relation}' is not allowed to target item '{dst_id}' of kind '{dst_kind}'"
+            )));
+        }
+        if rule.acyclic && creates_cycle_in_map(adjacency, src_id, dst_id) {
+            return Err(McpServerError::InvalidInput(format!(
+                "adding link '{src_id}' -> '{dst_id}' ({relation}) would introduce a cycle in acyclic relation '{relation}'"
+            )));
+        }
+    }
+
+    Ok(())
+}
+
+fn creates_cycle_in_map(
+    adjacency: Option<&BTreeMap<String, Vec<String>>>,
+    src_id: &str,
+    dst_id: &str,
+) -> bool {
+    if src_id == dst_id {
+        return true;
+    }
+    let Some(adj) = adjacency else {
+        return false;
+    };
 
     let mut visited = BTreeSet::new();
     let mut stack = vec![dst_id.to_owned()];
@@ -1243,6 +1929,180 @@ fn creates_cycle(ws: &LoadedWorkspace, relation: &str, src_id: &str, dst_id: &st
         }
     }
     false
+}
+
+#[allow(clippy::too_many_arguments)]
+fn build_proposed_item(
+    config: &WorkspaceConfig,
+    id: String,
+    doc: &str,
+    kind: ItemKind,
+    status: ItemStatus,
+    title: String,
+    statement: String,
+    normative_notes: Option<String>,
+    rationale: Option<String>,
+    notes: Option<String>,
+    tags: Option<Vec<String>>,
+    provenance: Vec<Provenance>,
+    ext: Option<BTreeMap<String, Value>>,
+    author: Option<String>,
+    session_id: &str,
+) -> Item {
+    let mut sorted_tags = tags.unwrap_or_default();
+    sorted_tags.sort();
+    sorted_tags.dedup();
+
+    let origin_author = author
+        .filter(|a| !a.trim().is_empty())
+        .unwrap_or_else(|| format!("agent:{session_id}"));
+
+    let mut item = Item {
+        schema_version: config.project.schema_version.clone(),
+        id,
+        doc: doc.to_owned(),
+        kind,
+        status,
+        title,
+        statement,
+        normative_notes,
+        rationale,
+        notes,
+        tags: sorted_tags,
+        review: None,
+        authorship: Authorship {
+            origin_author,
+            contributors: Vec::new(),
+            source_system: Some("mcp".to_owned()),
+        },
+        provenance,
+        links: Vec::new(),
+        lifecycle: None,
+        meta: None,
+        ext: ext.unwrap_or_default(),
+    };
+
+    let normative_hash = compute_normative_hash(&item, config);
+    item.review = Some(ReviewInfo {
+        normative_hash: Some(normative_hash),
+        reviewed_hash: None,
+        ratified_by: None,
+        ratified_at: None,
+    });
+    item
+}
+
+fn validate_temp_id(temp_id: &str) -> Result<(), String> {
+    let Some(suffix) = temp_id.strip_prefix('$') else {
+        return Err(format!("invalid temp_id '{temp_id}': must start with '$'"));
+    };
+    if suffix.is_empty() || suffix.len() > 64 {
+        return Err(format!(
+            "invalid temp_id '{temp_id}': suffix after '$' must be 1-64 characters"
+        ));
+    }
+    if !suffix
+        .bytes()
+        .all(|b| b.is_ascii_alphanumeric() || b == b'_' || b == b'-')
+    {
+        return Err(format!(
+            "invalid temp_id '{temp_id}': suffix may only contain ASCII letters, digits, '_', and '-'"
+        ));
+    }
+    Ok(())
+}
+
+fn resolve_batch_ref(
+    raw_ref: &str,
+    id_map: &BTreeMap<String, String>,
+    known_item_ids: &BTreeSet<String>,
+) -> Result<String, String> {
+    if raw_ref.starts_with('$') {
+        id_map
+            .get(raw_ref)
+            .cloned()
+            .ok_or_else(|| format!("unknown temp_id '{raw_ref}'"))
+    } else if known_item_ids.contains(raw_ref) {
+        Ok(raw_ref.to_owned())
+    } else {
+        Err(format!("referenced item '{raw_ref}' not found"))
+    }
+}
+
+fn find_outline_node_mut<'a>(
+    nodes: &'a mut [OutlineNode],
+    node_id: &str,
+) -> Option<&'a mut OutlineNode> {
+    for node in nodes {
+        if node.id == node_id {
+            return Some(node);
+        }
+        if let Some(found) = find_outline_node_mut(&mut node.children, node_id) {
+            return Some(found);
+        }
+    }
+    None
+}
+
+fn sanitize_batch_commit_message(raw: Option<&str>, doc_slug: &str, item_count: usize) -> String {
+    let fallback = format!("spec(mcp): propose batch of {item_count} item(s) in {doc_slug}");
+    let Some(raw) = raw else {
+        return fallback;
+    };
+    let single_line: String = raw
+        .chars()
+        .map(|c| {
+            if c == '\n' || c == '\r' || c == '\t' {
+                ' '
+            } else {
+                c
+            }
+        })
+        .filter(|c| !c.is_control())
+        .collect();
+    let collapsed = single_line.split_whitespace().collect::<Vec<_>>().join(" ");
+    if collapsed.is_empty() {
+        fallback
+    } else if collapsed.starts_with("spec(mcp):") {
+        collapsed
+    } else {
+        format!("spec(mcp): {collapsed}")
+    }
+}
+
+fn ensure_no_symlink_escape(ws_root: &Path, rel_path: &str) -> Result<(), McpServerError> {
+    let canonical_root = ws_root
+        .canonicalize()
+        .map_err(|source| McpServerError::Io {
+            path: ws_root.to_path_buf(),
+            source,
+        })?;
+    let mut cursor = canonical_root.clone();
+    for segment in rel_path.split('/').filter(|s| !s.is_empty()) {
+        cursor.push(segment);
+        match fs::symlink_metadata(&cursor) {
+            Ok(meta) if meta.file_type().is_symlink() => {
+                let target = cursor.canonicalize().map_err(|source| McpServerError::Io {
+                    path: cursor.clone(),
+                    source,
+                })?;
+                if !target.starts_with(&canonical_root) {
+                    return Err(McpServerError::InvalidInput(format!(
+                        "document path '{rel_path}' escapes workspace root via symlink"
+                    )));
+                }
+            }
+            Ok(_) => {}
+            Err(err) if err.kind() == std::io::ErrorKind::NotFound => break,
+            Err(source) => {
+                return Err(McpServerError::Io {
+                    path: cursor,
+                    source,
+                });
+            }
+        }
+    }
+    Ok(())
 }
 
 fn compute_coverage_delta(before: &CoverageReport, after: &CoverageReport) -> Value {

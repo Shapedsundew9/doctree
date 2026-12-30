@@ -1,12 +1,16 @@
 //! Model Context Protocol (MCP) server library for `doctree`.
 //!
-//! Exposes the read/write-asymmetric `doctree` tool surface from `SPEC-REQ-ARCH-001` §8:
-//! 12 read-only tools backed strictly by [`doctree_store::StorageBackend`], `doctree-git`,
-//! and `doctree-render`, plus 7 worktree-isolated write tools registered only when
-//! read-write mode is active, with prompt-injection framing and deterministic
-//! `max_response_bytes` enforcement.
+//! Exposes the read/write-asymmetric `doctree` MCP surface:
+//! 14 read-only tools (12 backed by [`doctree_store::StorageBackend`], `doctree-git`,
+//! and `doctree-render`, plus 2 workspace-confined source extraction tools backed by
+//! `doctree-ingest`), 9 worktree-isolated write tools registered only when
+//! read-write mode is active, 2 prompts, and 5 `doctree://` guidance/overview
+//! resources, with prompt-injection framing and deterministic `max_response_bytes`
+//! enforcement.
 
 pub mod envelope;
+pub mod prompts;
+pub mod resources;
 pub mod server;
 pub mod tools;
 

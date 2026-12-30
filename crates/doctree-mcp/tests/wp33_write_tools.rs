@@ -24,6 +24,8 @@ const EXPECTED_READ_TOOLS: &[&str] = &[
     "get_subtree",
     "impact_analysis",
     "list_suspect_links",
+    "prepare_source_document",
+    "read_source_section",
     "render_preview",
     "search_items",
     "trace_downstream",
@@ -31,7 +33,9 @@ const EXPECTED_READ_TOOLS: &[&str] = &[
 ];
 
 const EXPECTED_WRITE_TOOLS: &[&str] = &[
+    "propose_batch",
     "propose_deprecate_or_split",
+    "propose_document",
     "propose_item_edit",
     "propose_link",
     "propose_new_item",
@@ -113,10 +117,10 @@ fn assert_err_result(res: &CallToolResult) -> Value {
 async fn tool_registration_gates_on_cli_flag_and_config_read_only() {
     let (repo, root, _head) = build_vision_repo();
 
-    // CLI --read-only => 12 read tools, 0 write tools.
+    // CLI --read-only => 14 read tools, 0 write tools.
     let read_only_srv = DoctreeMcpServer::new(&root, true).expect("ro server");
     let read_only_names = read_only_srv.list_tool_names();
-    assert_eq!(read_only_names.len(), 12);
+    assert_eq!(read_only_names.len(), 14);
     assert_eq!(
         read_only_names,
         EXPECTED_READ_TOOLS
@@ -125,7 +129,7 @@ async fn tool_registration_gates_on_cli_flag_and_config_read_only() {
             .collect::<Vec<_>>()
     );
 
-    // Default read-write => 19 tools (12 read + 7 write).
+    // Default read-write => 23 tools (14 read + 9 write).
     let read_write_srv = DoctreeMcpServer::new(&root, false).expect("rw server");
     let read_write_names = read_write_srv.list_tool_names();
     let mut expected_all: Vec<String> = EXPECTED_READ_TOOLS
@@ -134,7 +138,7 @@ async fn tool_registration_gates_on_cli_flag_and_config_read_only() {
         .map(|s| (*s).to_owned())
         .collect();
     expected_all.sort();
-    assert_eq!(read_write_names.len(), 19);
+    assert_eq!(read_write_names.len(), 23);
     assert_eq!(read_write_names, expected_all);
 
     // Config mcp.read_only = true overrides CLI cli_read_only = false.
@@ -146,7 +150,7 @@ async fn tool_registration_gates_on_cli_flag_and_config_read_only() {
 
     let cfg_ro_srv = DoctreeMcpServer::new(&root, false).expect("cfg ro server");
     assert!(cfg_ro_srv.read_only());
-    assert_eq!(cfg_ro_srv.list_tool_names().len(), 12);
+    assert_eq!(cfg_ro_srv.list_tool_names().len(), 14);
 
     // Defense-in-depth: direct invocation on read-only server returns ReadOnlyMode error.
     let err_res = cfg_ro_srv
@@ -223,8 +227,11 @@ async fn propose_new_item_mints_id_sets_mcp_source_commits_with_trailer_and_leav
             statement:
                 "Every run with identical inputs and seed must produce byte-identical outputs."
                     .to_owned(),
+            status: None,
+            normative_notes: None,
             rationale: Some("Enables reproducible debugging and auditing.".to_owned()),
             notes: None,
+            provenance: None,
             tags: Some(vec![
                 "replay".to_owned(),
                 "determinism".to_owned(),
@@ -531,9 +538,12 @@ async fn propose_deprecate_or_split_preserves_tombstone_and_records_lifecycle() 
                 kind: ItemKind::Problem,
                 title: title.to_owned(),
                 statement: format!("Replacement claim for {title}."),
+                status: None,
+                normative_notes: None,
                 rationale: None,
                 notes: None,
                 tags: None,
+                provenance: None,
                 section_node_id: Some("sec-problem".to_owned()),
                 ext: None,
                 author: None,

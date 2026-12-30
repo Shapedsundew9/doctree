@@ -28,6 +28,8 @@ const EXPECTED_READ_TOOLS: &[&str] = &[
     "get_subtree",
     "impact_analysis",
     "list_suspect_links",
+    "prepare_source_document",
+    "read_source_section",
     "render_preview",
     "search_items",
     "trace_downstream",
@@ -35,7 +37,9 @@ const EXPECTED_READ_TOOLS: &[&str] = &[
 ];
 
 const EXPECTED_WRITE_TOOLS: &[&str] = &[
+    "propose_batch",
     "propose_deprecate_or_split",
+    "propose_document",
     "propose_item_edit",
     "propose_link",
     "propose_new_item",
@@ -321,7 +325,7 @@ fn run_steps_1_and_2(
     root: &Path,
     proposed_stmt: &str,
 ) -> (String, String) {
-    // Step 1: Initialize read-write doctree-mcp and assert all 19 tools are exposed.
+    // Step 1: Initialize read-write doctree-mcp and assert all 23 tools are exposed.
     let init = client.initialize();
     assert!(
         init["instructions"]
@@ -336,7 +340,7 @@ fn run_steps_1_and_2(
         .collect();
     expected_tools.sort();
     let listed_tools = client.list_tools();
-    assert_eq!(listed_tools.len(), 19, "expected 12 read + 7 write tools");
+    assert_eq!(listed_tools.len(), 23, "expected 14 read + 9 write tools");
     assert_eq!(listed_tools, expected_tools);
 
     // Step 2: Agent reads PV-7K2M9P4X, searches, and previews impact.

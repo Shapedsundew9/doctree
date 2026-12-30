@@ -13,8 +13,13 @@ use doctree_render::RenderError;
 use doctree_store::{StorageBackend, StoreError};
 use doctree_store_sqlite::{SqliteBackend, SyncMode, open_or_sync, sync_db};
 use rmcp::handler::server::router::tool::ToolRouter;
-use rmcp::model::{CallToolResult, Implementation, ServerCapabilities, ServerConfig};
-use rmcp::{ErrorData, ServerHandler, tool_handler};
+use rmcp::model::{
+    CallToolResult, GetPromptRequestParams, GetPromptResponse, Implementation, ListPromptsResult,
+    ListResourcesResult, PaginatedRequestParams, ReadResourceRequestParams, ReadResourceResponse,
+    ServerCapabilities, ServerConfig,
+};
+use rmcp::service::RequestContext;
+use rmcp::{ErrorData, RoleServer, ServerHandler, tool_handler};
 use serde_json::Value;
 
 use crate::envelope::{DEFAULT_MAX_RESPONSE_BYTES, UNTRUSTED_DATA_NOTICE, wrap_envelope};
@@ -183,8 +188,9 @@ struct SyncState {
 
 /// Read/write-asymmetric `doctree` MCP server.
 ///
-/// Registers the 12 read tools unconditionally and merges the 7 worktree-isolated
-/// write tools (`Self::write_tool_router()`) only when `!effective_read_only`.
+/// Registers the 14 read-only tools (12 query/graph/render + 2 source extraction)
+/// unconditionally and merges the 9 worktree-isolated write tools
+/// (`Self::write_tool_router()`) only when `!effective_read_only`.
 #[derive(Clone)]
 pub struct DoctreeMcpServer {
     root: PathBuf,
@@ -254,14 +260,16 @@ impl DoctreeMcpServer {
 
     /// Assembles the active [`ToolRouter`] for this server instance.
     ///
-    /// Registers only the 12 read tools when `read_only` is `true`; merges the
-    /// 7 worktree-isolated write tools when `read_only` is `false`.
+    /// Registers only the 14 read-only tools (12 query/graph/render + 2 source
+    /// extraction) when `read_only` is `true`; merges the 9 worktree-isolated write
+    /// tools when `read_only` is `false`.
     #[must_use]
     pub fn build_tool_router(read_only: bool) -> ToolRouter<Self> {
+        let read_surface = Self::read_tool_router() + Self::ingest_tool_router();
         if read_only {
-            Self::read_tool_router()
+            read_surface
         } else {
-            Self::read_tool_router() + Self::write_tool_router()
+            read_surface + Self::write_tool_router()
         }
     }
 
@@ -479,16 +487,84 @@ impl ServerHandler for DoctreeMcpServer {
         } else {
             "read-write"
         };
+        let write_note = if self.read_only {
+            "Write tools are disabled in read-only mode; output proposed plans or CLI commands for human application."
+        } else {
+            "All writes execute inside isolated Git worktrees (doctree-agent/<session_id>); never modify ratification fields."
+        };
         let instructions = format!(
-            "doctree MCP server ({mode}) for workspace '{}'. {UNTRUSTED_DATA_NOTICE}",
+            "doctree MCP server ({mode}) for workspace '{}'.\n\
+             Operating contract:\n\
+             1. Read `doctree://workspace/overview` before authoring or querying unfamiliar documents.\n\
+             2. For source document ingestion, call `prepare_source_document` first to inspect the TOC and `source_hash`.\n\
+             3. Present a decomposition plan (slug, prefix, profile, section map, diagrams/tables) and confirm with the human before writing.\n\
+             4. Pull bounded chunks with `read_source_section`, scaffold new docs with `propose_document`, and commit sections via `propose_batch` using `$temp_id` aliases.\n\
+             5. Record `[[provenance]]` (`source_type`, `ref`, verbatim `source_hash`, exact `excerpt_locator`) on every ingested item.\n\
+             6. Match the document profile: `vision` (directional goals/problems/principles), `requirements` (crisp EARS), `architecture` (decisions/invariants/contracts).\n\
+             7. Validate with `validate_worktree` and inspect rendered output with `render_preview`; leave human ratification to `doctree ratify` / `doctree approve-link`.\n\
+             8. Never fabricate hashes or ratification fields; read `doctree://guidance/ingestion` and `doctree://guidance/profile/*` (or prompts `ingest_document`, `decompose_vision`) for details.\n\
+             9. {write_note}\n\
+             {UNTRUSTED_DATA_NOTICE}",
             self.root.display()
         );
-        ServerConfig::new(ServerCapabilities::builder().enable_tools().build())
-            .with_server_info(Implementation::new(
-                "doctree-mcp",
-                env!("CARGO_PKG_VERSION"),
-            ))
-            .with_instructions(instructions)
+        ServerConfig::new(
+            ServerCapabilities::builder()
+                .enable_tools()
+                .enable_prompts()
+                .enable_resources()
+                .build(),
+        )
+        .with_server_info(Implementation::new(
+            "doctree-mcp",
+            env!("CARGO_PKG_VERSION"),
+        ))
+        .with_instructions(instructions)
+    }
+
+    async fn list_prompts(
+        &self,
+        request: Option<PaginatedRequestParams>,
+        _context: RequestContext<RoleServer>,
+    ) -> Result<ListPromptsResult, ErrorData> {
+        if request.as_ref().and_then(|p| p.cursor.as_deref()).is_some() {
+            return Err(ErrorData::invalid_params(
+                "pagination cursors are not supported for prompts/list",
+                None,
+            ));
+        }
+        Ok(crate::prompts::list_prompts())
+    }
+
+    async fn get_prompt(
+        &self,
+        request: GetPromptRequestParams,
+        _context: RequestContext<RoleServer>,
+    ) -> Result<GetPromptResponse, ErrorData> {
+        let result = crate::prompts::get_prompt(self, &request)?;
+        Ok(result.into())
+    }
+
+    async fn list_resources(
+        &self,
+        request: Option<PaginatedRequestParams>,
+        _context: RequestContext<RoleServer>,
+    ) -> Result<ListResourcesResult, ErrorData> {
+        if request.as_ref().and_then(|p| p.cursor.as_deref()).is_some() {
+            return Err(ErrorData::invalid_params(
+                "pagination cursors are not supported for resources/list",
+                None,
+            ));
+        }
+        Ok(crate::resources::list_resources())
+    }
+
+    async fn read_resource(
+        &self,
+        request: ReadResourceRequestParams,
+        _context: RequestContext<RoleServer>,
+    ) -> Result<ReadResourceResponse, ErrorData> {
+        let result = crate::resources::read_resource(self, &request.uri)?;
+        Ok(result.into())
     }
 }
 

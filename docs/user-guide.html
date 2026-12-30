@@ -1160,7 +1160,7 @@
           </div>
           <div class="journey-cell">
             <div class="journey-cell-label">AI Surface</div>
-            <div class="journey-cell-value">12 read · 7 worktree write</div>
+            <div class="journey-cell-value">14 read · 9 worktree write</div>
           </div>
           <div class="journey-cell">
             <div class="journey-cell-label">Human Gate</div>
@@ -1228,7 +1228,7 @@
             <rect x="650" y="20" width="250" height="96" rx="8" fill="var(--accent-violet-bg)" stroke="var(--accent-violet)" stroke-width="1.4" />
             <text x="666" y="43" fill="var(--accent-violet)" font-family="ui-monospace,monospace" font-size="10.5" font-weight="700">AI AGENT SURFACE (MCP)</text>
             <text x="666" y="64" fill="var(--text-heading)" font-family="system-ui,sans-serif" font-size="13.5" font-weight="700">doctree-mcp (stdio)</text>
-            <text x="666" y="84" fill="var(--text-secondary)" font-family="ui-monospace,monospace" font-size="11">12 read + 7 worktree write</text>
+            <text x="666" y="84" fill="var(--text-secondary)" font-family="ui-monospace,monospace" font-size="11">14 read + 9 worktree write</text>
             <text x="666" y="101" fill="var(--text-dim)" font-family="system-ui,sans-serif" font-size="11">Branches: doctree-agent/&lt;session&gt;</text>
 
             <rect x="650" y="148" width="250" height="96" rx="8" fill="var(--accent-terra-bg)" stroke="var(--accent-terra)" stroke-width="1.4" />
@@ -1634,12 +1634,12 @@ retired_reason = "Violated atomic-claim rule; split into two independently testa
           <div class="card accent-blue">
             <div class="card-kicker">Mode A · Recommended Start</div>
             <h4>Read-Only Mode (<code>--read-only</code>)</h4>
-            <p>Registers only the <strong>12 read tools</strong>. Write tools are not registered at all and cannot be invoked — safe for any exploration, impact review, or PR-helper agent. Also enforced when <code>mcp.read_only = true</code> in <code>doctree.toml</code>.</p>
+            <p>Registers only the <strong>14 read tools</strong>. Write tools are not registered at all and cannot be invoked — safe for any exploration, impact review, or PR-helper agent. Also enforced when <code>mcp.read_only = true</code> in <code>doctree.toml</code>.</p>
           </div>
           <div class="card accent-amber">
             <div class="card-kicker">Mode B · Isolated Proposals</div>
-            <h4>Read-Write Mode (19 tools)</h4>
-            <p>Adds <strong>7 worktree-isolated write tools</strong>. Every mutation runs inside <code>.worktrees/agent-&lt;session&gt;/</code> on branch <code>doctree-agent/&lt;session&gt;</code>, validates before committing, tags commits with <code>Doctree-Agent-Session:</code>, and blocks protected ratification fields.</p>
+            <h4>Read-Write Mode (23 tools)</h4>
+            <p>Adds <strong>9 worktree-isolated write tools</strong>. Every mutation runs inside <code>.worktrees/agent-&lt;session&gt;/</code> on branch <code>doctree-agent/&lt;session&gt;</code>, validates before committing, tags commits with <code>Doctree-Agent-Session:</code>, and blocks protected ratification fields.</p>
           </div>
         </div>
 
@@ -1720,7 +1720,7 @@ retired_reason = "Violated atomic-claim rule; split into two independently testa
           </div>
 
           <div class="tab-panel active" id="gov-ro">
-            <p class="widget-sub">Started with <code>--read-only</code> (or <code>mcp.read_only = true</code>). Only the 12 query/preview tools exist. Any call to a <code>propose_*</code> tool fails as an unknown tool.</p>
+            <p class="widget-sub">Started with <code>--read-only</code> (or <code>mcp.read_only = true</code>). Only the 14 query/preview/extraction tools exist. Any call to a <code>propose_*</code> tool fails as an unknown tool.</p>
           </div>
           <div class="tab-panel" id="gov-rw">
             <p class="widget-sub">Write tools run strictly inside <code>.worktrees/agent-&lt;session&gt;/</code>. <code>ForbiddenFieldGuard</code> always protects <code>review.{reviewed_hash,ratified_by,ratified_at}</code> and <code>links.{reviewed_by,reviewed_at,target_hash}</code> — even if omitted from <code>doctree.toml</code>.</p>
@@ -1998,11 +1998,11 @@ doctree.toml                      @your-org/spec-owners
           Global flags supported by every command: <code>--config &lt;PATH&gt;</code>, <code>--root &lt;PATH&gt;</code>, <code>--doc &lt;SLUG&gt;</code>, and <code>--json</code>.
         </p>
 
-        <h3><code>doctree-mcp</code> Tool Matrix (12 Read + 7 Write)</h3>
+        <h3><code>doctree-mcp</code> Tool Matrix (14 Read + 9 Write)</h3>
         <div class="filter-bar" id="mcpFilterBar">
-          <button type="button" class="tab-btn active" data-mcp-filter="all">All (19)</button>
-          <button type="button" class="tab-btn" data-mcp-filter="read">Read-Only (12)</button>
-          <button type="button" class="tab-btn" data-mcp-filter="write">Worktree Write (7)</button>
+          <button type="button" class="tab-btn active" data-mcp-filter="all">All (23)</button>
+          <button type="button" class="tab-btn" data-mcp-filter="read">Read-Only (14)</button>
+          <button type="button" class="tab-btn" data-mcp-filter="write">Worktree Write (9)</button>
           <input type="search" class="filter-input" id="mcpSearchInput" placeholder="Filter MCP tools…" />
         </div>
         <div class="table-wrap">
@@ -2028,7 +2028,11 @@ doctree.toml                      @your-org/spec-owners
               <tr data-mcp-tool="diff_refs" data-mcp-mode="read"><td><code>diff_refs</code></td><td><span class="pill pill-blue">read</span></td><td>—</td><td><code>doctree-git</code> (<code>gix</code>) — semantic diff between two Git refs.</td></tr>
               <tr data-mcp-tool="get_provenance" data-mcp-mode="read"><td><code>get_provenance</code></td><td><span class="pill pill-blue">read</span></td><td>—</td><td><code>StorageBackend</code> — authorship, external provenance, and Git commit metadata.</td></tr>
               <tr data-mcp-tool="render_preview" data-mcp-mode="read"><td><code>render_preview</code></td><td><span class="pill pill-blue">read</span></td><td>—</td><td><code>doctree-render</code> — Markdown preview for a document or single <code>node_id</code>.</td></tr>
-              <tr data-mcp-tool="propose_new_item" data-mcp-mode="write"><td><code>propose_new_item</code></td><td><span class="pill pill-amber">write</span></td><td>optional</td><td>Mints ID, sets <code>source_system = "mcp"</code>, omits <code>reviewed_hash</code>, optional outline append.</td></tr>
+              <tr data-mcp-tool="prepare_source_document" data-mcp-mode="read"><td><code>prepare_source_document</code></td><td><span class="pill pill-blue">read</span></td><td>—</td><td><code>doctree-ingest</code> — workspace-confined HTML/Markdown extraction returning TOC, SHA-256 hash, and byte-reduction stats.</td></tr>
+              <tr data-mcp-tool="read_source_section" data-mcp-mode="read"><td><code>read_source_section</code></td><td><span class="pill pill-blue">read</span></td><td>—</td><td><code>doctree-ingest</code> — paginated normalized Markdown section chunk with diagram metadata within <code>mcp.max_response_bytes</code>.</td></tr>
+              <tr data-mcp-tool="propose_new_item" data-mcp-mode="write"><td><code>propose_new_item</code></td><td><span class="pill pill-amber">write</span></td><td>optional</td><td>Mints ID, sets <code>source_system = "mcp"</code>, optional <code>status</code> (<code>draft</code>|<code>proposed</code>), <code>normative_notes</code>, <code>[[provenance]]</code>, and outline append; omits <code>reviewed_hash</code>.</td></tr>
+              <tr data-mcp-tool="propose_document" data-mcp-mode="write"><td><code>propose_document</code></td><td><span class="pill pill-amber">write</span></td><td>optional</td><td>Scaffolds a new document (<code>doctree.toml</code>, <code>doc.toml</code>, <code>outline.toml</code>, <code>items/</code>) via <code>doctree-core</code> without touching <code>[mcp]</code>, <code>[validation]</code>, or existing docs.</td></tr>
+              <tr data-mcp-tool="propose_batch" data-mcp-mode="write"><td><code>propose_batch</code></td><td><span class="pill pill-amber">write</span></td><td>optional</td><td>Atomically creates outline nodes, up to 100 items, and cross-links resolving <code>$temp_id</code> aliases in one validated commit; rolls back cleanly on failure.</td></tr>
               <tr data-mcp-tool="propose_item_edit" data-mcp-mode="write"><td><code>propose_item_edit</code></td><td><span class="pill pill-amber">write</span></td><td><strong>required</strong></td><td>RFC 7396 merge patch with <code>ForbiddenFieldGuard</code>; immutable <code>id</code>/<code>doc</code>; recomputes hash.</td></tr>
               <tr data-mcp-tool="propose_link" data-mcp-mode="write"><td><code>propose_link</code></td><td><span class="pill pill-amber">write</span></td><td>optional</td><td>Checks relation rules &amp; tombstones; leaves approval fields unset for human sign-off.</td></tr>
               <tr data-mcp-tool="remove_link" data-mcp-mode="write"><td><code>remove_link</code></td><td><span class="pill pill-amber">write</span></td><td>optional</td><td>Removes outgoing edge and returns in-memory coverage impact delta.</td></tr>

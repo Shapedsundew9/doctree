@@ -1,7 +1,9 @@
 //! MCP tool definitions for `doctree-mcp`.
 //!
-//! Milestone 2 provides [`read`], implementing all 12 read-only tools from
-//! `SPEC-REQ-ARCH-001` §8. Milestone 3 will add `write` for the 7 worktree-isolated
-//! proposal tools.
+//! Provides [`read`] (all 12 read-only tools from `SPEC-REQ-ARCH-001` §8),
+//! [`guard`] (`ForbiddenFieldGuard`), and [`write`] (all 7 worktree-isolated
+//! write proposal tools, registered only when read-write mode is active).
 
+pub mod guard;
 pub mod read;
+pub mod write;

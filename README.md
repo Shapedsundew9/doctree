@@ -1,147 +1,160 @@
-# Rust Template
+# doctree
 
-A lightweight Rust project template for building small CLI-based applications and package-friendly code.
+Git-backed requirements and structured document compiler implementing `SPEC-REQ-ARCH-001` (Phases 1–3 prototype).
 
 ## Overview
 
-This repository provides a minimal starting point with:
+`doctree` treats atomic specification items as individual, canonically formatted TOML files stored in Git, compiled deterministically into Markdown and standalone HTML, indexed into a disposable SQLite + FTS5 read model, and exposed to AI agents via a read/write-asymmetric Model Context Protocol (MCP) server (`doctree-mcp`).
 
-- a Rust package layout under `src/`
-- a simple CLI entry point in `src/main.rs`
-- reusable crate library code in `src/lib.rs`
-- project configuration and dependencies in `Cargo.toml`
-- toolchain specifications in `rust-toolchain.toml`
-- a docs folder for project notes and style guidance
+Key design guarantees:
 
-## Project Structure
+- **Git-backed source of record:** One TOML file per atomic item with permanent Crockford Base32 IDs, strict JSON Schemas, pure outline hierarchy (`outline.toml`), and canonical SHA-256 normative hashing (`doctree-normative-v1`).
+- **Deterministic compiler:** Embedded MiniJinja templates produce reproducible Markdown and self-contained offline HTML (`generated/*.md`, `generated/*.html`).
+- **Disposable read model:** `.cache/doctree.db` (SQLite + FTS5 + recursive CTEs + Git provenance) can be deleted and rebuilt at any time via atomic `rename()` swap.
+- **Asymmetric human/agent governance:** Agents propose edits in isolated Git worktrees (`doctree-agent/<session>`) with compare-and-swap (`base_sha`) and forbidden ratification fields; only humans run `doctree ratify` and `doctree approve-link`.
 
-```text
-.
-├── .devcontainer/
-├── .github/
-├── docs/
-├── src/
-│   ├── lib.rs
-│   └── main.rs
-├── tests/
-│   └── cli.rs
-├── Cargo.toml
-├── CLAUDE.md
-├── GEMINI.md
-├── LICENSE
-├── .gitignore
-├── .markdownlint-cli2.jsonc
-├── README.md
-└── rust-toolchain.toml
-```
+### Workspace Architecture
 
-## Getting Started
+| Crate / Path | Binary | Purpose |
+| --- | --- | --- |
+| `crates/doctree-core` | — | AST, strict TOML parsing, Crockford Base32 IDs, `doctree-normative-v1` hasher, canonical formatter, JSON Schema validation, workspace validator, and migration framework |
+| `crates/doctree-render` | — | Deterministic Markdown and standalone offline HTML compiler with section previews |
+| `crates/doctree-git` | — | Read-only `gix` provenance/ref reads/semantic diffs plus CLI-backed Git worktree sessions, CAS, and ratification integrity checking |
+| `crates/doctree-store` | — | Pluggable `StorageBackend` trait and query DTOs (zero SQLite dependency) |
+| `crates/doctree-store-sqlite` | — | Disposable SQLite + FTS5 + recursive CTE read model with atomic rebuild swap and in-memory projection |
+| `crates/doctree-mcp` | `doctree-mcp` | Stdio JSON-RPC MCP server (12 read tools + 7 worktree-isolated write tools) |
+| `crates/doctree-cli` | `doctree` | CLI for authoring, validation, rendering, indexing, querying, human ratification, and CI checks |
+| `examples/vision/` | — | Canonical self-contained fixture workspace (`PV-*` items, schemas, `outline.toml`, and rendered outputs) |
 
-1. Ensure the Rust toolchain (via [rustup](https://rustup.rs/)) is installed and up to date.
-2. Build the project:
+## Build & Install
+
+Requires a stable Rust toolchain (see `rust-toolchain.toml`).
 
 ```bash
-cargo build
+# Build all workspace crates and both binaries (target/debug/doctree, target/debug/doctree-mcp)
+cargo build --workspace
+
+# Optional: install binaries into Cargo's bin directory
+cargo install --path crates/doctree-cli
+cargo install --path crates/doctree-mcp
 ```
 
-1. Run the CLI:
+## Quickstart (`examples/vision/`)
+
+Run the core authoring, validation, rendering, and query loop against the bundled fixture workspace:
 
 ```bash
-cargo run
+# Canonical formatting check
+cargo run -p doctree-cli -- --root examples/vision fmt --check
+
+# Full schema, graph, normative hash, and verification coverage validation
+cargo run -p doctree-cli -- --root examples/vision validate --strict --check-coverage
+
+# Verify rendered Markdown and standalone HTML match disk without drift
+cargo run -p doctree-cli -- --root examples/vision render --check
+
+# Rebuild the disposable SQLite + FTS5 read model (.cache/doctree.db)
+cargo run -p doctree-cli -- --root examples/vision index --rebuild
+
+# Full-text search, coverage metrics, and suspect links
+cargo run -p doctree-cli -- --root examples/vision search homeostasis
+cargo run -p doctree-cli -- --root examples/vision coverage
+cargo run -p doctree-cli -- --root examples/vision suspect
+
+# Semantic diff between two Git refs
+cargo run -p doctree-cli -- --root examples/vision diff HEAD~1..HEAD
 ```
 
-This currently prints:
+Generated artifacts live at `examples/vision/generated/vision.md` and `examples/vision/generated/vision.html` (standalone offline HTML that can be opened directly in a browser).
 
-```text
-Hello World!
-```
+## MCP Server Configuration (`doctree-mcp`)
 
-Alternatively, install the binary locally to invoke it directly:
+`doctree-mcp` communicates over **stdio JSON-RPC** and writes structured logs strictly to `stderr`. Pass an absolute `--root` path (or set `DOCTREE_ROOT`) to prevent ambient working-directory misrouting.
 
-```bash
-cargo install --path .
-protoproject
-```
+Example MCP client configuration:
 
-## Development
-
-You can extend the template by adding modules under `src/` and updating dependencies in `Cargo.toml`.
-
-### Dev Container
-
-The container image installs the Rust toolchain and components specified in
-`rust-toolchain.toml` during the Docker build, without self-updating rustup.
-Post-create setup checks the project but does not update Rust. This keeps
-toolchain downloads out of startup, where editor tooling could otherwise run
-rustup concurrently and interfere with temporary download files.
-
-After changing `rust-toolchain.toml`, rebuild the container to install the new
-configuration. To refresh Rust and the image-provided rustup, use **Dev Containers:
-Rebuild Container Without Cache** so the toolchain installation runs again with
-a refreshed base image.
-
-If post-create setup previously failed, rerun it from the repository root:
-
-```bash
-bash .devcontainer/post-create.sh
-```
-
-To set your git identity in new containers, export `GIT_USER_NAME` and
-`GIT_USER_EMAIL` on the host where VS Code starts. Post-create setup copies each
-value into the container's global git config only when that setting is missing.
-
-### Example
-
-```rust
-use rust_base::run;
-
-fn main() -> Result<(), Box<dyn std::error::Error>> {
-    run()
+```json
+{
+  "mcpServers": {
+    "doctree": {
+      "command": "/abs/path/to/doctree/target/debug/doctree-mcp",
+      "args": ["--root", "/abs/path/to/doctree/examples/vision"]
+    },
+    "doctree-readonly": {
+      "command": "/abs/path/to/doctree/target/debug/doctree-mcp",
+      "args": ["--root", "/abs/path/to/doctree/examples/vision", "--read-only"]
+    }
+  }
 }
 ```
 
-## Testing and Verification
+### Read-Only vs Read-Write Mode
 
-Run tests:
+- **Read-only mode** (`--read-only` CLI flag or `mcp.read_only = true` in `doctree.toml`): registers only the **12 read tools**. Write tools are not registered and cannot be invoked.
+- **Read-write mode** (default when `mcp.read_only = false` and `--read-only` is omitted): registers **19 tools** (12 read + 7 worktree-isolated write).
+
+| Surface | Count | Tools |
+| --- | --- | --- |
+| Read tools | 12 | `get_item`, `get_subtree`, `get_outline`, `search_items`, `trace_upstream`, `trace_downstream`, `impact_analysis`, `list_suspect_links`, `coverage_report`, `diff_refs`, `get_provenance`, `render_preview` |
+| Write tools | 7 | `propose_new_item`, `propose_item_edit`, `propose_link`, `remove_link`, `propose_deprecate_or_split`, `propose_outline_reorder`, `validate_worktree` |
+
+All responses wrap payloads with `untrusted_data_notice` and enforce `mcp.max_response_bytes` (default `65536`). Write tools execute solely inside `.worktrees/agent-<session_id>/` on branch `doctree-agent/<session_id>`, enforce `base_sha` compare-and-swap, reject mutations to `review.reviewed_hash`, `review.ratified_by`, `review.ratified_at`, and link sign-off fields (`reviewed_by`, `reviewed_at`, `target_hash`), and validate schema, formatting, in-memory SQLite indexing, and rendering before committing.
+
+## Human Governance Workflow
+
+Human-only sign-off and maintenance commands exist solely in the `doctree` CLI and are never exposed via `doctree-mcp`:
 
 ```bash
-cargo test
+# Ratify an item's current canonical normative hash
+doctree --root /path/to/repo ratify PV-7K2M9P4X --signer @lead-architect
+
+# Approve a traceability link edge against the target's current normative hash
+doctree --root /path/to/repo approve-link PV-9R4T6W1N verifies PV-7K2M9P4X --signer @qa-lead
+
+# Verify no agent branch, Doctree-Agent-Session trailer, or new mcp item tampered with ratification
+doctree --root /path/to/repo check-ratification --base main
+
+# Purge stale temp caches and prune finished/stale agent worktrees (--all removes active DB & all worktrees)
+doctree --root /path/to/repo gc-cache --all
+
+# Validate and migrate workspace item schemas (idempotent)
+doctree --root /path/to/repo migrate --to 1.0 --dry-run
 ```
 
-Run the linter:
+### CI & `CODEOWNERS`
+
+- [`.github/workflows/doctree-ci.yml`](.github/workflows/doctree-ci.yml) runs Rust checks (`cargo fmt --check`, `cargo clippy`, `cargo test --workspace`) plus `doctree` governance gates (`fmt --check`, `validate --strict --check-coverage`, `check-ratification` on pull requests, and `render --check`).
+- [`CODEOWNERS`](CODEOWNERS) protects `.doctree/`, `doctree.toml`, `/examples/vision/`, and `/.github/workflows/doctree-ci.yml`. Replace the `@repo-maintainers` placeholder with real GitHub handles/teams and enable branch protection requiring `doctree-ci` status checks and Code Owner review on `main`.
+
+## Development & Testing
 
 ```bash
-cargo clippy
-```
+# Formatting check
+cargo fmt --all -- --check
 
-Check code formatting:
+# Clippy with warnings denied across all targets and features
+cargo clippy --workspace --all-targets --all-features -- -D warnings
 
-```bash
-cargo fmt --check
-```
+# Full workspace test suite (core, render, git, store, sqlite, CLI, MCP read/write, and 10-step E2E lifecycle)
+cargo test --workspace
 
-Check the container setup script with isolated mock commands (no downloads):
+# TOML schema validation (using exported JSON Schemas)
+taplo check
 
-```bash
+# Verify devcontainer post-create script with isolated mocks
 bash tests/post-create.sh
 ```
 
-## Scripts and Tools
+> **Note:** In containers built prior to the `/usr/local/cargo/registry` permission fix in `.devcontainer/Dockerfile`, pass `CARGO_HOME="$HOME/.cargo"` when running Cargo commands until the next container rebuild.
 
-The project is configured with a binary entry point:
+## Planning & Discovery Docs
 
-- `protoproject` -> `src/main.rs`
-
-This makes it easy to run the CLI directly via Cargo:
-
-```bash
-cargo run --bin protoproject
-```
+- [Implementation Plan Overview](docs/plan/README.md)
+- [Milestone 1 Discovery](docs/plan/discovery-m1.md)
+- [Milestone 2 Discovery](docs/plan/discovery-m2.md)
+- [Milestone 3 Discovery](docs/plan/discovery-m3.md)
+- [Phase 4 Backlog](docs/plan/phase-4-backlog.md)
 
 ## License
 
 This project is licensed under the MIT License. See [LICENSE](LICENSE) for details.
-
-## Notes
-
-This is intentionally a simple starter repository. It is designed to be easy to customize for your own Rust tools, scripts, or command-line apps.

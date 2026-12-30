@@ -6,6 +6,7 @@ pub mod format;
 pub mod hash;
 pub mod id;
 pub mod lifecycle;
+pub mod migrate;
 pub mod model;
 pub mod outline;
 pub mod schema;
@@ -32,6 +33,10 @@ pub use id::{
     validate_id, validate_id_length, validate_prefix, validate_shard_depth,
 };
 pub use lifecycle::{allowed_transitions, can_transition, is_tombstone, validate_transition};
+pub use migrate::{
+    BASE_SCHEMA_VERSION, MIGRATION_STEPS, MigrationReport, MigrationStep, MigrationStepFn,
+    migrate_workspace,
+};
 pub use model::{
     Authorship, ExtMap, Item, ItemKind, ItemStatus, Lifecycle, Link, Meta, Outline, OutlineNode,
     OutlineNodeKind, Provenance, RenderHint, RenderStyle, ReviewInfo,

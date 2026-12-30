@@ -1,0 +1,70 @@
+name: doctree-ci
+
+on:
+  push:
+    branches:
+      - main
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: "${{ github.workflow }}-${{ github.ref }}"
+  cancel-in-progress: true
+
+env:
+  CARGO_TERM_COLOR: always
+
+jobs:
+  rust:
+    name: Rust workspace checks
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Install Rust toolchain
+        uses: dtolnay/rust-toolchain@stable
+        with:
+          components: rustfmt, clippy
+
+      - name: Cache Cargo artifacts
+        uses: Swatinem/rust-cache@v2
+
+      - name: Check formatting
+        run: cargo fmt --all -- --check
+
+      - name: Run Clippy
+        run: cargo clippy --workspace --all-targets --all-features -- -D warnings
+
+      - name: Run workspace tests
+        run: cargo test --workspace
+
+  doctree-governance:
+    name: doctree governance validation
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository (full history)
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Install Rust toolchain
+        uses: dtolnay/rust-toolchain@stable
+
+      - name: Cache Cargo artifacts
+        uses: Swatinem/rust-cache@v2
+
+      - name: Check canonical formatting
+        run: cargo run -p doctree-cli -- --root examples/vision fmt --check
+
+      - name: Validate workspace (strict + coverage)
+        run: cargo run -p doctree-cli -- --root examples/vision validate --strict --check-coverage
+
+      - name: Check ratification integrity
+        if: github.event_name == 'pull_request'
+        run: cargo run -p doctree-cli -- --root examples/vision check-ratification --base "origin/${{ github.base_ref }}"
+
+      - name: Check rendered artifacts for drift
+        run: cargo run -p doctree-cli -- --root examples/vision render --check && git diff --exit-code examples/vision/generated/

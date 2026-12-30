@@ -9,7 +9,10 @@ use std::process::ExitCode;
 
 use clap::{Parser, Subcommand};
 
-use commands::{coverage, diff, fmt, index, init, new, render, schema, search, suspect, validate};
+use commands::{
+    approve_link, check_ratification, coverage, diff, fmt, gc_cache, index, init, migrate, new,
+    ratify, render, schema, search, suspect, validate,
+};
 use util::{CliError, GlobalOpts};
 
 #[derive(Debug, Parser)]
@@ -197,6 +200,65 @@ enum Command {
         #[arg(long, default_value_t = 0)]
         offset: usize,
     },
+
+    /// Human-only gate: ratify an item's current normative hash.
+    Ratify {
+        /// Permanent ID of the item to ratify.
+        id: String,
+
+        /// Human signer identity (e.g., `@lead-architect`).
+        #[arg(long)]
+        signer: String,
+
+        /// Explicit ratification date (`YYYY-MM-DD`); defaults to current UTC date.
+        #[arg(long)]
+        date: Option<String>,
+    },
+
+    /// Human-only gate: approve a traceability link edge against target's current hash.
+    ApproveLink {
+        /// Permanent ID of the source item owning the link.
+        src: String,
+
+        /// Relation name on the link edge.
+        relation: String,
+
+        /// Permanent ID of the destination target item.
+        dst: String,
+
+        /// Human reviewer identity (e.g., `@qa-lead`).
+        #[arg(long)]
+        signer: String,
+
+        /// Explicit approval date (`YYYY-MM-DD`); defaults to current UTC date.
+        #[arg(long)]
+        date: Option<String>,
+    },
+
+    /// Verify ratification integrity between `<base>..HEAD` for CI governance.
+    CheckRatification {
+        /// Base Git ref to compare against `HEAD` (e.g., `main`).
+        #[arg(long)]
+        base: String,
+    },
+
+    /// Purge stale cache temp files (or entire DB with `--all`) and prune agent worktrees.
+    GcCache {
+        /// Remove the active SQLite database (plus `-wal`/`-shm`) and all agent worktrees.
+        #[arg(long)]
+        all: bool,
+    },
+
+    /// Validate and migrate workspace item schemas to a target version.
+    Migrate {
+        /// Target schema version (e.g., `1.0`).
+        #[arg(long = "to")]
+        to: String,
+
+        /// Preview changes without modifying files on disk.
+        #[arg(long)]
+        dry_run: bool,
+    },
 }
 
 #[derive(Debug, Subcommand)]
@@ -291,7 +353,39 @@ fn dispatch(cli: Cli) -> Result<(), CliError> {
                 targets,
             },
         ),
-        other => dispatch_read_model(&global, other),
+        other => dispatch_governance(&global, other),
+    }
+}
+
+fn dispatch_governance(global: &GlobalOpts, command: Command) -> Result<(), CliError> {
+    match command {
+        Command::Ratify { id, signer, date } => {
+            ratify::run(global, &ratify::RatifyArgs { id, signer, date })
+        }
+        Command::ApproveLink {
+            src,
+            relation,
+            dst,
+            signer,
+            date,
+        } => approve_link::run(
+            global,
+            &approve_link::ApproveLinkArgs {
+                src,
+                relation,
+                dst,
+                signer,
+                date,
+            },
+        ),
+        Command::CheckRatification { base } => {
+            check_ratification::run(global, &check_ratification::CheckRatificationArgs { base })
+        }
+        Command::GcCache { all } => gc_cache::run(global, gc_cache::GcCacheArgs { all }),
+        Command::Migrate { to, dry_run } => {
+            migrate::run(global, &migrate::MigrateArgs { to, dry_run })
+        }
+        other => dispatch_read_model(global, other),
     }
 }
 

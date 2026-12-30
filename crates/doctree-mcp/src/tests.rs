@@ -171,29 +171,35 @@ fn envelope_shrinks_multi_array_payload_within_cap() {
 }
 
 #[test]
-fn all_twelve_read_tools_registered_and_zero_write_tools() {
+fn read_only_registers_12_tools_and_read_write_registers_19_tools() {
     let (_tmp, root) = copy_vision_fixture();
 
-    for read_only in [true, false] {
-        let server = DoctreeMcpServer::new(&root, read_only).expect("create server");
-        let tool_names = server.list_tool_names();
-
-        let expected: Vec<String> = EXPECTED_READ_TOOLS
-            .iter()
-            .map(|s| (*s).to_owned())
-            .collect();
-        assert_eq!(
-            tool_names, expected,
-            "registered tools mismatch for read_only={read_only}"
+    // Read-only mode: 12 read tools, 0 write tools.
+    let read_only_server = DoctreeMcpServer::new(&root, true).expect("create read-only server");
+    let read_only_tools = read_only_server.list_tool_names();
+    let expected_read: Vec<String> = EXPECTED_READ_TOOLS
+        .iter()
+        .map(|s| (*s).to_owned())
+        .collect();
+    assert_eq!(read_only_tools, expected_read);
+    for write_tool in FORBIDDEN_WRITE_TOOLS {
+        assert!(
+            !read_only_tools.iter().any(|t| t == write_tool),
+            "unexpected write tool '{write_tool}' registered in read-only mode"
         );
-
-        for write_tool in FORBIDDEN_WRITE_TOOLS {
-            assert!(
-                !tool_names.iter().any(|t| t == write_tool),
-                "unexpected write tool '{write_tool}' registered in M2"
-            );
-        }
     }
+
+    // Read-write mode: 12 read tools + 7 write tools = 19 tools.
+    let read_write_server = DoctreeMcpServer::new(&root, false).expect("create read-write server");
+    let read_write_tools = read_write_server.list_tool_names();
+    let mut expected_all: Vec<String> = EXPECTED_READ_TOOLS
+        .iter()
+        .chain(FORBIDDEN_WRITE_TOOLS.iter())
+        .map(|s| (*s).to_owned())
+        .collect();
+    expected_all.sort();
+    assert_eq!(read_write_tools.len(), 19);
+    assert_eq!(read_write_tools, expected_all);
 }
 
 #[test]

@@ -18,6 +18,7 @@ use rmcp::{ErrorData, ServerHandler, tool_handler};
 use serde_json::Value;
 
 use crate::envelope::{DEFAULT_MAX_RESPONSE_BYTES, UNTRUSTED_DATA_NOTICE, wrap_envelope};
+use crate::tools::guard::ForbiddenFieldViolation;
 
 /// Errors raised during `doctree-mcp` startup, sync, or tool execution.
 #[derive(Debug)]
@@ -51,6 +52,12 @@ pub enum McpServerError {
     },
     /// Requested item or document was not found.
     NotFound(String),
+    /// Write operation attempted while server is in read-only mode.
+    ReadOnlyMode,
+    /// Write patch targeted a protected ratification or configured forbidden field.
+    ForbiddenField(ForbiddenFieldViolation),
+    /// Caller supplied invalid input parameters for a tool.
+    InvalidInput(String),
     /// Internal synchronization error (e.g., poisoned lock or join failure).
     Internal(String),
 }
@@ -69,7 +76,14 @@ impl std::fmt::Display for McpServerError {
             Self::Io { path, source } => {
                 write!(f, "I/O error at '{}': {source}", path.display())
             }
-            Self::NotFound(msg) => write!(f, "{msg}"),
+            Self::NotFound(msg) | Self::InvalidInput(msg) => write!(f, "{msg}"),
+            Self::ReadOnlyMode => {
+                write!(
+                    f,
+                    "write operation rejected: server is running in read-only mode"
+                )
+            }
+            Self::ForbiddenField(violation) => write!(f, "{violation}"),
             Self::Internal(msg) => write!(f, "internal server error: {msg}"),
         }
     }
@@ -84,7 +98,12 @@ impl std::error::Error for McpServerError {
             Self::Store(err) => Some(err),
             Self::Json { source } => Some(source),
             Self::Io { source, .. } => Some(source),
-            Self::InvalidRoot { .. } | Self::NotFound(_) | Self::Internal(_) => None,
+            Self::ForbiddenField(violation) => Some(violation),
+            Self::InvalidRoot { .. }
+            | Self::NotFound(_)
+            | Self::ReadOnlyMode
+            | Self::InvalidInput(_)
+            | Self::Internal(_) => None,
         }
     }
 }
@@ -116,6 +135,12 @@ impl From<StoreError> for McpServerError {
 impl From<serde_json::Error> for McpServerError {
     fn from(source: serde_json::Error) -> Self {
         Self::Json { source }
+    }
+}
+
+impl From<ForbiddenFieldViolation> for McpServerError {
+    fn from(value: ForbiddenFieldViolation) -> Self {
+        Self::ForbiddenField(value)
     }
 }
 
@@ -158,9 +183,8 @@ struct SyncState {
 
 /// Read/write-asymmetric `doctree` MCP server.
 ///
-/// In Milestone 2, only the 12 read tools are registered in `tool_router`.
-/// Milestone 3 can register the 7 write tools by merging `Self::write_tool_router()`
-/// when `!effective_read_only` without restructuring the read layer.
+/// Registers the 12 read tools unconditionally and merges the 7 worktree-isolated
+/// write tools (`Self::write_tool_router()`) only when `!effective_read_only`.
 #[derive(Clone)]
 pub struct DoctreeMcpServer {
     root: PathBuf,
@@ -230,15 +254,27 @@ impl DoctreeMcpServer {
 
     /// Assembles the active [`ToolRouter`] for this server instance.
     ///
-    /// Milestone 3 hooks write tools here when `!read_only`:
-    /// `Self::read_tool_router() + Self::write_tool_router()`.
+    /// Registers only the 12 read tools when `read_only` is `true`; merges the
+    /// 7 worktree-isolated write tools when `read_only` is `false`.
     #[must_use]
     pub fn build_tool_router(read_only: bool) -> ToolRouter<Self> {
         if read_only {
             Self::read_tool_router()
         } else {
-            // Milestone 3 will merge `Self::write_tool_router()` here.
-            Self::read_tool_router()
+            Self::read_tool_router() + Self::write_tool_router()
+        }
+    }
+
+    /// Defense-in-depth guard rejecting write calls on a read-only server instance.
+    ///
+    /// # Errors
+    ///
+    /// Returns [`McpServerError::ReadOnlyMode`] when `self.read_only` is `true`.
+    pub(crate) fn ensure_writable(&self) -> Result<(), McpServerError> {
+        if self.read_only {
+            Err(McpServerError::ReadOnlyMode)
+        } else {
+            Ok(())
         }
     }
 

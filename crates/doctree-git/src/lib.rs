@@ -1,13 +1,18 @@
-//! Read-only Git provenance, point-in-time ref loading, and ref diffing for `doctree`.
+//! Git provenance, point-in-time ref loading, ref diffing, worktree session
+//! management, and ratification integrity checking for `doctree`.
 //!
-//! Uses `gix` for pure-Rust repository discovery, HEAD resolution, single-pass
-//! commit history walking, and object-database tree/blob reads at arbitrary refs
-//! without mutating the working tree.
+//! Uses `gix` strictly for pure-Rust read-only repository discovery, HEAD
+//! resolution, single-pass commit history walking, and object-database
+//! tree/blob reads at arbitrary refs without mutating the working tree.
+//! Mutating worktree, staging, commit, diff, and pruning operations run
+//! through the `git` CLI with explicit `-C` and sanitized identity env vars.
 
 pub mod diff;
 pub mod provenance;
+pub mod ratification;
 pub mod refs;
 pub mod test_support;
+pub mod worktree;
 
 use std::path::{Path, PathBuf};
 
@@ -15,9 +20,14 @@ use thiserror::Error;
 
 pub use diff::{ItemChange, ItemRefSummary, LinkChange, RefDiffReport, diff_refs};
 pub use provenance::{FileProvenance, collect_provenance, head_commit_sha, working_tree_digest};
+pub use ratification::{RatificationReport, RatificationViolation, check_ratification_integrity};
 pub use refs::load_workspace_at_ref;
+pub use worktree::{
+    AGENT_SESSION_TRAILER, CommitResult, DEFAULT_BRANCH_PREFIX, DEFAULT_SESSION_PREFIX,
+    DEFAULT_WORKTREES_DIR, SessionConfig, WorktreeManager, WorktreeSession, validate_session_id,
+};
 
-/// Errors produced by read-only Git operations in `doctree-git`.
+/// Errors produced by Git operations in `doctree-git`.
 #[derive(Debug, Error)]
 pub enum GitError {
     /// Failed to discover or open a Git repository.
@@ -113,6 +123,85 @@ pub enum GitError {
     /// Error propagated from `doctree-core` config, schema, or TOML parsing.
     #[error(transparent)]
     Core(#[from] doctree_core::DoctreeError),
+
+    /// Session identifier failed strict safety validation.
+    #[error("invalid session ID '{session_id}': {reason}")]
+    InvalidSessionId {
+        /// Rejected session identifier.
+        session_id: String,
+        /// Explanation of why validation failed.
+        reason: String,
+    },
+
+    /// A caller-supplied path attempted to escape the workspace or worktree root.
+    #[error("path '{path}' rejected: {reason}")]
+    PathEscape {
+        /// Rejected path string.
+        path: String,
+        /// Explanation of why the path was rejected.
+        reason: String,
+    },
+
+    /// Compare-and-swap (CAS) base SHA did not match the current commit SHA.
+    #[error("stale base SHA: expected '{expected}', actual '{actual}'")]
+    StaleBaseSha {
+        /// Base SHA supplied by the caller.
+        expected: String,
+        /// Actual HEAD commit SHA observed in the repository or worktree.
+        actual: String,
+    },
+
+    /// A `git` CLI invocation failed or exited with an unexpected status.
+    #[error("git {args:?} failed (status={status:?}): {stderr}")]
+    GitCommand {
+        /// Arguments passed to `git` (excluding `-C <dir>`).
+        args: Vec<String>,
+        /// Process exit code if available.
+        status: Option<i32>,
+        /// Trimmed standard error output.
+        stderr: String,
+    },
+
+    /// Commit was requested with no paths to stage.
+    #[error("cannot commit session '{session_id}' with no staged paths")]
+    EmptyPaths {
+        /// Session identifier.
+        session_id: String,
+    },
+}
+
+/// Runs `git -C <dir> -c commit.gpgsign=false <args>` with sanitized identity env vars.
+pub(crate) fn run_git_raw(dir: &Path, args: &[&str]) -> Result<std::process::Output, GitError> {
+    std::process::Command::new("git")
+        .arg("-C")
+        .arg(dir)
+        .arg("-c")
+        .arg("commit.gpgsign=false")
+        .args(args)
+        .env("GIT_AUTHOR_NAME", "Doctree Agent")
+        .env("GIT_AUTHOR_EMAIL", "doctree-agent@local")
+        .env("GIT_COMMITTER_NAME", "Doctree Agent")
+        .env("GIT_COMMITTER_EMAIL", "doctree-agent@local")
+        .env("GIT_TERMINAL_PROMPT", "0")
+        .output()
+        .map_err(|source| GitError::Io {
+            path: dir.to_path_buf(),
+            source,
+        })
+}
+
+/// Runs `git -C <dir>` and returns stdout as UTF-8, failing with [`GitError::GitCommand`]
+/// on non-zero exit status.
+pub(crate) fn run_git(dir: &Path, args: &[&str]) -> Result<String, GitError> {
+    let output = run_git_raw(dir, args)?;
+    if !output.status.success() {
+        return Err(GitError::GitCommand {
+            args: args.iter().map(|s| (*s).to_owned()).collect(),
+            status: output.status.code(),
+            stderr: String::from_utf8_lossy(&output.stderr).trim().to_owned(),
+        });
+    }
+    Ok(String::from_utf8_lossy(&output.stdout).into_owned())
 }
 
 /// Normalizes a path string to POSIX `/` separators, collapsing redundant `./` prefixes.

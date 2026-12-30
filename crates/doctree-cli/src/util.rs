@@ -115,18 +115,30 @@ pub fn discover_workspace_root(global: &GlobalOpts) -> Result<PathBuf, CliError>
     Ok(discovered.root)
 }
 
+/// Discovers the workspace root and loads `doctree.toml` without parsing items.
+///
+/// # Errors
+///
+/// Returns [`CliError`] if `doctree.toml` cannot be discovered or parsed.
+pub fn discover_workspace_config(
+    global: &GlobalOpts,
+) -> Result<(PathBuf, WorkspaceConfig), CliError> {
+    let cwd = std::env::current_dir()
+        .map_err(|err| CliError::usage(format!("failed to read current directory: {err}")))?;
+    let discovered = discover_root(global.config.as_deref(), global.root.as_deref(), &cwd)?;
+    let config = WorkspaceConfig::load(&discovered.config_path)?;
+    Ok((discovered.root, config))
+}
+
 /// Discovers the workspace root and resolves `<root>/<config.database.sqlite_path>`.
 ///
 /// # Errors
 ///
 /// Returns [`CliError`] if `doctree.toml` cannot be discovered or parsed.
 pub fn discover_db_context(global: &GlobalOpts) -> Result<(PathBuf, PathBuf), CliError> {
-    let cwd = std::env::current_dir()
-        .map_err(|err| CliError::usage(format!("failed to read current directory: {err}")))?;
-    let discovered = discover_root(global.config.as_deref(), global.root.as_deref(), &cwd)?;
-    let config = WorkspaceConfig::load(&discovered.config_path)?;
-    let db_path = discovered.root.join(&config.database.sqlite_path);
-    Ok((discovered.root, db_path))
+    let (root, config) = discover_workspace_config(global)?;
+    let db_path = root.join(&config.database.sqlite_path);
+    Ok((root, db_path))
 }
 
 /// Discovers the workspace, opens/syncs its SQLite read model, and returns the backend.
@@ -223,8 +235,132 @@ pub fn write_file(path: &Path, content: &str) -> Result<(), CliError> {
         .map_err(|err| CliError::usage(format!("failed to write '{}': {err}", path.display())))
 }
 
+/// Validates that a human signer identifier is non-empty after trimming.
+///
+/// # Errors
+///
+/// Returns [`CliError`] if `signer` is empty or whitespace-only.
+pub fn validate_signer(signer: &str) -> Result<&str, CliError> {
+    let trimmed = signer.trim();
+    if trimmed.is_empty() {
+        return Err(CliError::usage("--signer must not be empty"));
+    }
+    Ok(trimmed)
+}
+
+/// Validates an explicit `YYYY-MM-DD` date or defaults to the current UTC date.
+///
+/// # Errors
+///
+/// Returns [`CliError`] if `explicit` is provided and is not a valid calendar
+/// date in `YYYY-MM-DD` format.
+pub fn resolve_date(explicit: Option<&str>) -> Result<String, CliError> {
+    match explicit {
+        Some(raw) => {
+            let trimmed = raw.trim();
+            validate_iso_date(trimmed)?;
+            Ok(trimmed.to_owned())
+        }
+        None => Ok(current_utc_date()),
+    }
+}
+
+fn validate_iso_date(s: &str) -> Result<(), CliError> {
+    let bytes = s.as_bytes();
+    let valid_format = bytes.len() == 10
+        && bytes[4] == b'-'
+        && bytes[7] == b'-'
+        && bytes
+            .iter()
+            .enumerate()
+            .all(|(i, b)| i == 4 || i == 7 || b.is_ascii_digit());
+    if !valid_format {
+        return Err(CliError::usage(format!(
+            "invalid --date '{s}': expected YYYY-MM-DD"
+        )));
+    }
+
+    let year: u32 = s[0..4].parse().unwrap_or(0);
+    let month: u32 = s[5..7].parse().unwrap_or(0);
+    let day: u32 = s[8..10].parse().unwrap_or(0);
+
+    let is_leap = (year % 4 == 0 && year % 100 != 0) || year % 400 == 0;
+    let max_day = match month {
+        1 | 3 | 5 | 7 | 8 | 10 | 12 => 31,
+        4 | 6 | 9 | 11 => 30,
+        2 if is_leap => 29,
+        2 => 28,
+        _ => 0,
+    };
+
+    if year == 0 || max_day == 0 || day == 0 || day > max_day {
+        return Err(CliError::usage(format!(
+            "invalid --date '{s}': not a valid calendar date"
+        )));
+    }
+    Ok(())
+}
+
+/// Returns the current UTC calendar date formatted as `YYYY-MM-DD`.
+#[must_use]
+pub fn current_utc_date() -> String {
+    let secs = std::time::SystemTime::now()
+        .duration_since(std::time::UNIX_EPOCH)
+        .unwrap_or_default()
+        .as_secs();
+    format_unix_days_as_iso_date(secs / 86_400)
+}
+
+/// Converts days since `1970-01-01` to `YYYY-MM-DD` (Howard Hinnant's algorithm).
+fn format_unix_days_as_iso_date(days_since_epoch: u64) -> String {
+    let z = i64::try_from(days_since_epoch).unwrap_or(i64::MAX - 719_468) + 719_468;
+    let era = z.div_euclid(146_097);
+    let doe = z.rem_euclid(146_097);
+    let yoe = (doe - doe / 1460 + doe / 36_524 - doe / 146_096) / 365;
+    let y = yoe + era * 400;
+    let doy = doe - (365 * yoe + yoe / 4 - yoe / 100);
+    let mp = (5 * doy + 2) / 153;
+    let d = doy - (153 * mp + 2) / 5 + 1;
+    let m = if mp < 10 { mp + 3 } else { mp - 9 };
+    let year = if m <= 2 { y + 1 } else { y };
+    format!("{year:04}-{m:02}-{d:02}")
+}
+
 /// Returns the default config filename (`doctree.toml`).
 #[must_use]
 pub const fn config_file_name() -> &'static str {
     CONFIG_FILE_NAME
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn unix_days_format_known_dates() {
+        assert_eq!(format_unix_days_as_iso_date(0), "1970-01-01");
+        assert_eq!(format_unix_days_as_iso_date(19_723), "2024-01-01");
+        assert_eq!(format_unix_days_as_iso_date(19_782), "2024-02-29");
+        assert_eq!(format_unix_days_as_iso_date(20_454), "2026-01-01");
+        assert_eq!(format_unix_days_as_iso_date(20_817), "2026-12-30");
+    }
+
+    #[test]
+    fn validate_date_accepts_valid_and_rejects_invalid() {
+        assert!(resolve_date(Some("2026-12-30")).is_ok());
+        assert!(resolve_date(Some("2024-02-29")).is_ok());
+        assert!(resolve_date(Some("2026-02-29")).is_err());
+        assert!(resolve_date(Some("2026-13-01")).is_err());
+        assert!(resolve_date(Some("2026-12-32")).is_err());
+        assert!(resolve_date(Some("2026/12/30")).is_err());
+        assert!(resolve_date(Some("not-a-date")).is_err());
+        assert!(validate_iso_date(&current_utc_date()).is_ok());
+    }
+
+    #[test]
+    fn validate_signer_rejects_blank() {
+        assert_eq!(validate_signer(" @alice ").unwrap(), "@alice");
+        assert!(validate_signer("").is_err());
+        assert!(validate_signer("   ").is_err());
+    }
 }

@@ -22,5 +22,9 @@ source_hash = "sha256:90ba22cd6ba156db683c945cfaae561a3af60aee50fc55a0ee217730f1
 excerpt_locator = "§10 Rust Implementation Blueprint & Phased Roadmap / 4-Phase Delivery Roadmap / Agent Worktrees & CI"
 
 [[links]]
+relation = "derives_from"
+target = "ARCH-WQ235958"
+
+[[links]]
 relation = "refines"
 target = "ARCH-JQS8VT2N"

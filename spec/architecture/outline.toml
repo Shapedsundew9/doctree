@@ -30,3 +30,10 @@ kind = "section"
 title = "Extensible TOML Schema Specification"
 number = true
 items = ["ARCH-Z9XRATFF", "ARCH-P1639KTD", "ARCH-G9BKTBXH", "ARCH-V4VKQCJK", "ARCH-ECMR5DS2", "ARCH-PQYWP046"]
+
+[[nodes]]
+id = "sec-05-scaling"
+kind = "section"
+title = "Repository Folder Structure & Scaling Layout"
+number = true
+items = ["ARCH-Q4X3ZNWG", "ARCH-1EPVPXB9", "ARCH-9P75NYF7", "ARCH-1TPND84N"]

@@ -1,0 +1,26 @@
+#:schema ../../../../.doctree/schemas/core-item.v1.schema.json
+schema_version = "1.0"
+id = "ARCH-9P75NYF7"
+doc = "architecture"
+kind = "requirement"
+status = "proposed"
+title = "Configurable Scale Tier Layout"
+statement = "Support shard_depth 0 (flat, <1K items), 2 (1,024 dirs, 1K-100K items with commit-graph and sparse checkout), and 3 (100K+ multi-repo federation using repo-alias/doc:ID@ref references)."
+tags = ["requirement", "scaling"]
+
+[review]
+normative_hash = "sha256:2320aeb399f57b987d858c7c59edc3df0d94fb1382a4201168dc86f9cc940e4f"
+
+[authorship]
+origin_author = "agent:dogfood-arch-spec"
+source_system = "mcp"
+
+[[provenance]]
+source_type = "legacy_html"
+ref = "docs/git_backed_requirements_structured_document_architecture_specification.html"
+source_hash = "sha256:90ba22cd6ba156db683c945cfaae561a3af60aee50fc55a0ee217730f19385ec"
+excerpt_locator = "§05 Repository Folder Structure & Scaling Layout / Scaling Profile Reference / Table 1"
+
+[[links]]
+relation = "refines"
+target = "ARCH-Q4X3ZNWG"

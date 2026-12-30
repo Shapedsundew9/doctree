@@ -1,0 +1,22 @@
+#:schema ../../../../.doctree/schemas/core-item.v1.schema.json
+schema_version = "1.0"
+id = "ARCH-Q4X3ZNWG"
+doc = "architecture"
+kind = "decision"
+status = "proposed"
+title = "Two-Character Crockford Prefix Sharding"
+statement = "Shard item files by the first two Crockford Base32 characters of the ID suffix (e.g. items/7K/PV-7K2M9P4X.toml), producing 32^2 = 1,024 deterministic buckets to avoid directory bottlenecks at scale."
+tags = ["decision", "scaling", "storage"]
+
+[review]
+normative_hash = "sha256:0eecfae706d5b8a53d424e278ac9e69bc868194dda81d083cfb29beb00486f0e"
+
+[authorship]
+origin_author = "agent:dogfood-arch-spec"
+source_system = "mcp"
+
+[[provenance]]
+source_type = "legacy_html"
+ref = "docs/git_backed_requirements_structured_document_architecture_specification.html"
+source_hash = "sha256:90ba22cd6ba156db683c945cfaae561a3af60aee50fc55a0ee217730f19385ec"
+excerpt_locator = "§05 Repository Folder Structure & Scaling Layout"

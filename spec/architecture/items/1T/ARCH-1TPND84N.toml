@@ -1,0 +1,22 @@
+#:schema ../../../../.doctree/schemas/core-item.v1.schema.json
+schema_version = "1.0"
+id = "ARCH-1TPND84N"
+doc = "architecture"
+kind = "verification"
+status = "proposed"
+title = "Outline Reorder Path Invariance Test"
+statement = "Verify that propose_outline_reorder modifies only outline.toml while leaving all item TOML file paths and contents completely untouched."
+tags = ["verification"]
+
+[review]
+normative_hash = "sha256:0f57882ee4192bc21ccc15c2626817d040907e03a7c776d59f6ae1f4eb567d85"
+
+[authorship]
+origin_author = "agent:dogfood-arch-spec"
+source_system = "mcp"
+
+[[provenance]]
+source_type = "legacy_html"
+ref = "docs/git_backed_requirements_structured_document_architecture_specification.html"
+source_hash = "sha256:90ba22cd6ba156db683c945cfaae561a3af60aee50fc55a0ee217730f19385ec"
+excerpt_locator = "§05 Repository Folder Structure & Scaling Layout"

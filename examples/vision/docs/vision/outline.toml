@@ -1,0 +1,42 @@
+#:schema ../../.doctree/schemas/outline.v1.schema.json
+schema_version = "1.0"
+doc = "vision"
+title = "Project Vision Document"
+
+[[nodes]]
+id = "sec-problem"
+kind = "section"
+title = "The Problem"
+number = true
+render = { style = "bullet_list" }
+items = ["PV-3F9A2K7M"]
+
+[[nodes]]
+id = "sec-principles"
+kind = "section"
+title = "Foundational Principles"
+number = true
+render = { style = "bullet_list" }
+items = ["PV-5M8P2R6C"]
+
+[[nodes]]
+id = "sec-invariants"
+kind = "section"
+title = "Hardware & Interaction Invariants"
+number = true
+render = { style = "bullet_list" }
+items = ["PV-7K2M9P4X"]
+
+[[nodes]]
+id = "sec-dod"
+kind = "section"
+title = "Definition of Done"
+number = true
+items = ["PV-9R4T6W1N"]
+
+[[nodes.children]]
+id = "sec-dod-matrix"
+kind = "subsection"
+title = "Black-Box Verification Scenarios"
+render = { style = "table", columns = ["title", "ext.verification.protocol", "ext.verification.pass_signal", "ext.verification.failure_mode_caught"] }
+items = ["PV-9R4T6W1N"]

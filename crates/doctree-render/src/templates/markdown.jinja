@@ -1,0 +1,81 @@
+{% macro render_link_ref(ref) -%}
+{%- if ref.has_anchor %}[`{{ ref.id }}`](#{{ ref.id }}){% else %}`{{ ref.id }}`{% endif %}{% if ref.title %} ({{ ref.title }}){% endif %}
+{%- endmacro %}
+{% macro render_section(section) -%}
+{{ "#" * section.heading_level }} {{ section.heading_text }}
+{% if section.style == "table" %}
+{% if section.rows %}
+| {% for col in section.columns %}{{ col.label | md_cell }}{% if not loop.last %} | {% endif %}{% endfor %} |
+| {% for col in section.columns %}---{% if not loop.last %} | {% endif %}{% endfor %} |
+{% for row in section.rows -%}
+| {% for cell in row.cells %}{% if loop.first %}<a id="{{ row.anchor_id }}"></a>{{ row.inline_badge }}{% endif %}{{ cell.value | md_cell }}{% if not loop.last %} | {% endif %}{% endfor %} |
+{% endfor %}
+{% if section.deprecated_items %}
+{% for item in section.deprecated_items %}
+> **Deprecated (`{{ item.id }}`):** {{ item.title }} is deprecated.{% if item.lifecycle.superseded_by %} Superseded by: {% for ref in item.lifecycle.superseded_by %}{{ render_link_ref(ref) }}{% if not loop.last %}, {% endif %}{% endfor %}.{% endif %}{% if item.lifecycle.retired_reason %} Reason: {{ item.lifecycle.retired_reason }}{% endif %}
+
+{% endfor %}
+{% endif %}
+{% endif %}
+{% else %}
+{% for item in section.items %}
+- <a id="{{ item.anchor_id }}"></a>{% if item.display_num %}**{{ item.display_num }}** {% endif %}{% if item.status_badge %}[{{ item.status_badge }}] {% endif %}**{{ item.title }}** (`{{ item.id }}` · `{{ item.kind }}`): {{ item.statement | md_inline }}
+{% if item.status == "deprecated" %}
+  - **Deprecation notice:** This item is deprecated.{% if item.lifecycle.superseded_by %} Superseded by: {% for ref in item.lifecycle.superseded_by %}{{ render_link_ref(ref) }}{% if not loop.last %}, {% endif %}{% endfor %}.{% endif %}{% if item.lifecycle.retired_reason %} Reason: {{ item.lifecycle.retired_reason }}{% endif %}
+
+{% endif %}
+{% if item.normative_notes %}
+  - *Normative notes:* {{ item.normative_notes | md_inline }}
+{% endif %}
+{% if item.rationale %}
+  - *Rationale:* {{ item.rationale | md_inline }}
+{% endif %}
+{% if item.notes %}
+  - *Notes:* {{ item.notes | md_inline }}
+{% endif %}
+{% if item.links %}
+  - *Links:* {% for link in item.links %}`{{ link.relation }}` → {% if link.has_anchor %}[`{{ link.target }}`](#{{ link.target }}){% else %}`{{ link.target }}`{% endif %}{% if not loop.last %}; {% endif %}{% endfor %}
+
+{% endif %}
+{% if item.tags %}
+  - *Tags:* {% for tag in item.tags %}`{{ tag }}`{% if not loop.last %}, {% endif %}{% endfor %}
+
+{% endif %}
+{% endfor %}
+{% endif %}
+{% for child in section.children %}
+
+{{ render_section(child) }}
+{% endfor %}
+{%- endmacro -%}
+{% if not is_preview %}
+# {{ title }}
+
+{% endif %}
+{% for section in sections %}
+{{ render_section(section) }}
+{% if not loop.last %}
+
+{% endif %}
+{% endfor %}
+{% if has_tombstones and not is_preview %}
+
+## Tombstone Appendix
+
+Retired, split, and merged items retained for permanent traceability.
+
+{% for t in tombstones %}
+- <a id="{{ t.anchor_id }}"></a>**[{{ t.status_label }}]** **{{ t.title }}** (`{{ t.id }}` · `{{ t.kind }}`): {{ t.statement | md_inline }}
+{% if t.split_into %}
+  - *Split into:* {% for ref in t.split_into %}{{ render_link_ref(ref) }}{% if not loop.last %}, {% endif %}{% endfor %}
+
+{% endif %}
+{% if t.superseded_by %}
+  - *Superseded by:* {% for ref in t.superseded_by %}{{ render_link_ref(ref) }}{% if not loop.last %}, {% endif %}{% endfor %}
+
+{% endif %}
+{% if t.retired_reason %}
+  - *Reason:* {{ t.retired_reason | md_inline }}
+{% endif %}
+{% endfor %}
+{% endif %}

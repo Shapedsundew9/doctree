@@ -1,0 +1,32 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Verification Extension",
+  "description": "Black-box verification scenario metadata for [ext.verification].",
+  "type": "object",
+  "required": ["scenario_name", "protocol", "pass_signal", "failure_mode_caught"],
+  "properties": {
+    "scenario_name": {
+      "type": "string",
+      "minLength": 1
+    },
+    "protocol": {
+      "type": "string",
+      "minLength": 1
+    },
+    "pass_signal": {
+      "type": "string",
+      "minLength": 1
+    },
+    "failure_mode_caught": {
+      "type": "string",
+      "minLength": 1
+    },
+    "telemetry": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    }
+  },
+  "additionalProperties": false
+}

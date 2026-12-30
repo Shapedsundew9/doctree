@@ -1,0 +1,434 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Item",
+  "description": "Canonical atomic specification item stored in `<doc>/items/.../<ID>.toml`.",
+  "type": "object",
+  "properties": {
+    "authorship": {
+      "description": "Immutable origin authorship and contributor attribution.",
+      "$ref": "#/$defs/Authorship"
+    },
+    "doc": {
+      "description": "Document slug owning this item (e.g., `\"vision\"`).",
+      "type": "string"
+    },
+    "ext": {
+      "description": "Domain extension payloads under `[ext.<domain>]`.",
+      "type": "object",
+      "additionalProperties": true
+    },
+    "id": {
+      "description": "Permanent Crockford Base32 identifier (e.g., `\"PV-7K2M9P4X\"`).",
+      "type": "string"
+    },
+    "kind": {
+      "description": "Semantic item classification (included in normative hash).",
+      "$ref": "#/$defs/ItemKind"
+    },
+    "lifecycle": {
+      "description": "Optional lifecycle lineage and tombstone metadata.",
+      "anyOf": [
+        {
+          "$ref": "#/$defs/Lifecycle"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "links": {
+      "description": "Typed traceability links to other items.",
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/Link"
+      }
+    },
+    "meta": {
+      "description": "Optional lightweight repository metadata facets.",
+      "anyOf": [
+        {
+          "$ref": "#/$defs/Meta"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "normative_notes": {
+      "description": "Optional additional normative notes (included in normative hash if present).",
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "notes": {
+      "description": "Optional non-normative notes.",
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "provenance": {
+      "description": "Source provenance records.",
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/Provenance"
+      }
+    },
+    "rationale": {
+      "description": "Optional non-normative rationale.",
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "review": {
+      "description": "Optional review and ratification metadata.",
+      "anyOf": [
+        {
+          "$ref": "#/$defs/ReviewInfo"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "schema_version": {
+      "description": "Semver schema version (e.g., `\"1.0\"`).",
+      "type": "string"
+    },
+    "statement": {
+      "description": "Atomic normative claim text (included in normative hash).",
+      "type": "string"
+    },
+    "status": {
+      "description": "Lifecycle status.",
+      "$ref": "#/$defs/ItemStatus"
+    },
+    "tags": {
+      "description": "Sorted, non-normative tags.",
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "title": {
+      "description": "Concise item title (included in normative hash).",
+      "type": "string"
+    }
+  },
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "id",
+    "doc",
+    "kind",
+    "status",
+    "title",
+    "statement",
+    "authorship"
+  ],
+  "$defs": {
+    "Authorship": {
+      "description": "Authorship attribution (`[authorship]`).",
+      "type": "object",
+      "properties": {
+        "contributors": {
+          "description": "Optional list of additional contributors.",
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "origin_author": {
+          "description": "Immutable creator identity.",
+          "type": "string"
+        },
+        "source_system": {
+          "description": "Optional originating system (e.g., `\"human\"`, `\"mcp\"`).",
+          "type": [
+            "string",
+            "null"
+          ]
+        }
+      },
+      "additionalProperties": false,
+      "required": [
+        "origin_author"
+      ]
+    },
+    "ItemKind": {
+      "description": "Semantic classification of an atomic item.",
+      "oneOf": [
+        {
+          "description": "Problem statement motivating the architecture or requirement.",
+          "type": "string",
+          "const": "problem"
+        },
+        {
+          "description": "High-level objective or desired outcome.",
+          "type": "string",
+          "const": "goal"
+        },
+        {
+          "description": "Guiding architectural principle.",
+          "type": "string",
+          "const": "principle"
+        },
+        {
+          "description": "Normative invariant that must hold continuously.",
+          "type": "string",
+          "const": "invariant"
+        },
+        {
+          "description": "Normative functional or non-functional requirement.",
+          "type": "string",
+          "const": "requirement"
+        },
+        {
+          "description": "External or physical constraint.",
+          "type": "string",
+          "const": "constraint"
+        },
+        {
+          "description": "Justification supporting a decision or invariant.",
+          "type": "string",
+          "const": "rationale"
+        },
+        {
+          "description": "Architectural or design decision.",
+          "type": "string",
+          "const": "decision"
+        },
+        {
+          "description": "Black-box or formal verification scenario (e.g., Definition of Done).",
+          "type": "string",
+          "const": "verification"
+        },
+        {
+          "description": "Informative non-normative note.",
+          "type": "string",
+          "const": "note"
+        }
+      ]
+    },
+    "ItemStatus": {
+      "description": "Lifecycle status of an atomic item (Spec §3).",
+      "oneOf": [
+        {
+          "description": "Work-in-progress; hidden from default renders.",
+          "type": "string",
+          "const": "draft"
+        },
+        {
+          "description": "Under review; rendered with `[Proposed]` badge.",
+          "type": "string",
+          "const": "proposed"
+        },
+        {
+          "description": "Normative and active.",
+          "type": "string",
+          "const": "active"
+        },
+        {
+          "description": "Retained with deprecation notice; should link `superseded_by`.",
+          "type": "string",
+          "const": "deprecated"
+        },
+        {
+          "description": "Terminal tombstone: item was split into multiple replacement items.",
+          "type": "string",
+          "const": "split"
+        },
+        {
+          "description": "Terminal tombstone: item was merged into replacement item(s).",
+          "type": "string",
+          "const": "merged"
+        },
+        {
+          "description": "Terminal tombstone: item was retired with a documented reason.",
+          "type": "string",
+          "const": "retired"
+        }
+      ]
+    },
+    "Lifecycle": {
+      "description": "Lineage and tombstone metadata (`[lifecycle]`).",
+      "type": "object",
+      "properties": {
+        "retired_reason": {
+          "description": "Documented rationale when retired, split, or merged.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "split_from": {
+          "description": "ID of the source item from which this item was split.",
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "split_into": {
+          "description": "IDs of replacement items created when splitting this item.",
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "superseded_by": {
+          "description": "IDs of replacement items that supersede this item.",
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "supersedes": {
+          "description": "IDs of older items superseded by this item.",
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      },
+      "additionalProperties": false
+    },
+    "Link": {
+      "description": "Typed directed traceability edge (`[[links]]`).",
+      "type": "object",
+      "properties": {
+        "note": {
+          "description": "Optional explanatory note.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "relation": {
+          "description": "Relation name declared in `doctree.toml` (e.g., `\"verified_by\"`, `\"justified_by\"`).",
+          "type": "string"
+        },
+        "reviewed_at": {
+          "description": "Date or timestamp when this link was approved.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "reviewed_by": {
+          "description": "Human reviewer who approved this link.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "target": {
+          "description": "Permanent ID of the target item.",
+          "type": "string"
+        },
+        "target_hash": {
+          "description": "Normative hash of the target when this link was last reviewed.",
+          "type": [
+            "string",
+            "null"
+          ]
+        }
+      },
+      "additionalProperties": false,
+      "required": [
+        "relation",
+        "target"
+      ]
+    },
+    "Meta": {
+      "description": "Optional lightweight repository metadata (`[meta]`).",
+      "type": "object",
+      "properties": {
+        "labels": {
+          "description": "Sorted key-value labels.",
+          "type": "object",
+          "additionalProperties": {
+            "type": "string"
+          }
+        }
+      },
+      "additionalProperties": false
+    },
+    "Provenance": {
+      "description": "External source provenance entry (`[[provenance]]`).",
+      "type": "object",
+      "properties": {
+        "captured_at": {
+          "description": "Optional capture date (ISO-8601 / RFC 3339 string).",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "excerpt_locator": {
+          "description": "Optional location inside the source (e.g., `\"§3 / Bullet 3\"`).",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "ref": {
+          "description": "Reference identifier, path, or URL of the source.",
+          "type": "string"
+        },
+        "source_hash": {
+          "description": "Optional digest of the source document.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "source_type": {
+          "description": "Source category (e.g., `\"legacy_markdown\"`, `\"adr\"`, `\"paper\"`).",
+          "type": "string"
+        }
+      },
+      "additionalProperties": false,
+      "required": [
+        "source_type",
+        "ref"
+      ]
+    },
+    "ReviewInfo": {
+      "description": "Normative hash and human ratification metadata (`[review]`).",
+      "type": "object",
+      "properties": {
+        "normative_hash": {
+          "description": "Canonical SHA-256 hash of normative fields (`sha256:<64-hex>`).",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "ratified_at": {
+          "description": "ISO-8601 / RFC 3339 date or timestamp of ratification.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "ratified_by": {
+          "description": "Identity of the human who ratified `reviewed_hash`.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "reviewed_hash": {
+          "description": "Hash last ratified by a human reviewer (protected by CI gate).",
+          "type": [
+            "string",
+            "null"
+          ]
+        }
+      },
+      "additionalProperties": false
+    }
+  }
+}

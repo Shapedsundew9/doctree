@@ -46,3 +46,7 @@ __pycache__/
 
 # CodeGraph
 .codegraph/
+
+# doctree transient local state
+.cache/
+.worktrees/

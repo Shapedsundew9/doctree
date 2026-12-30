@@ -1,0 +1,629 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "WorkspaceConfig",
+  "description": "Top-level workspace configuration loaded from `doctree.toml`.",
+  "type": "object",
+  "properties": {
+    "database": {
+      "description": "Read-model database configuration.",
+      "$ref": "#/$defs/DatabaseConfig",
+      "default": {
+        "backend": "sqlite",
+        "postgres_url_env": null,
+        "sqlite_path": ".cache/doctree.db"
+      }
+    },
+    "documents": {
+      "description": "Configured documents keyed by slug.",
+      "type": "object",
+      "additionalProperties": {
+        "$ref": "#/$defs/DocumentEntry"
+      },
+      "default": {}
+    },
+    "extensions": {
+      "description": "Registered domain extension schemas keyed by namespace.",
+      "type": "object",
+      "additionalProperties": {
+        "$ref": "#/$defs/ExtensionConfig"
+      },
+      "default": {}
+    },
+    "hash": {
+      "description": "Normative hashing policy.",
+      "$ref": "#/$defs/HashConfig",
+      "default": {
+        "algorithm": "sha256",
+        "normative_fields": [
+          "kind",
+          "title",
+          "statement",
+          "normative_notes"
+        ],
+        "unicode_normalization": "NFKC"
+      }
+    },
+    "id": {
+      "description": "Permanent identifier strategy and length.",
+      "$ref": "#/$defs/IdConfig",
+      "default": {
+        "length": 8,
+        "strategy": "crockford_base32"
+      }
+    },
+    "links": {
+      "description": "Link relation definitions and constraints.",
+      "$ref": "#/$defs/LinksConfig",
+      "default": {
+        "relations": {}
+      }
+    },
+    "mcp": {
+      "description": "MCP server isolation and policy configuration.",
+      "$ref": "#/$defs/McpConfig",
+      "default": {
+        "branch_prefix": "doctree-agent/",
+        "forbidden_fields": [
+          "review.reviewed_hash",
+          "review.ratified_by",
+          "review.ratified_at"
+        ],
+        "max_response_bytes": 65536,
+        "read_only": false,
+        "worktree_root": ".worktrees"
+      }
+    },
+    "project": {
+      "description": "Project identity and schema version.",
+      "$ref": "#/$defs/ProjectConfig"
+    },
+    "render": {
+      "description": "Document rendering configuration.",
+      "$ref": "#/$defs/RenderConfig",
+      "default": {
+        "forbid_volatile_fields": true,
+        "output_dir": "generated",
+        "targets": [
+          "markdown",
+          "html"
+        ],
+        "templates": {}
+      }
+    },
+    "storage": {
+      "description": "Sharding and formatting options.",
+      "$ref": "#/$defs/StorageConfig",
+      "default": {
+        "format_on_write": true,
+        "line_endings": "lf",
+        "shard_depth": 2
+      }
+    },
+    "validation": {
+      "description": "Validation policy toggles.",
+      "$ref": "#/$defs/ValidationConfig",
+      "default": {
+        "forbid_links_to_tombstones": true,
+        "reject_cycles": true,
+        "reject_orphans": true,
+        "require_verification_for": []
+      }
+    },
+    "workspace": {
+      "description": "Optional Phase 4 multi-repo federation sources.",
+      "$ref": "#/$defs/WorkspaceFederationConfig",
+      "default": {
+        "sources": []
+      }
+    }
+  },
+  "additionalProperties": false,
+  "required": [
+    "project"
+  ],
+  "$defs": {
+    "DatabaseBackend": {
+      "description": "Supported database backends.",
+      "oneOf": [
+        {
+          "description": "Embedded SQLite + FTS5 (default).",
+          "type": "string",
+          "const": "sqlite"
+        },
+        {
+          "description": "Reserved for Phase 4 PostgreSQL scale-out.",
+          "type": "string",
+          "const": "postgres"
+        }
+      ]
+    },
+    "DatabaseConfig": {
+      "description": "`[database]` transient read-model configuration.",
+      "type": "object",
+      "properties": {
+        "backend": {
+          "description": "Storage backend implementation.",
+          "$ref": "#/$defs/DatabaseBackend",
+          "default": "sqlite"
+        },
+        "postgres_url_env": {
+          "description": "Optional environment variable holding a PostgreSQL connection URL (Phase 4).",
+          "type": [
+            "string",
+            "null"
+          ],
+          "default": null
+        },
+        "sqlite_path": {
+          "description": "Workspace-relative path to the disposable SQLite database file.",
+          "type": "string",
+          "default": ".cache/doctree.db"
+        }
+      },
+      "additionalProperties": false
+    },
+    "DocumentEntry": {
+      "description": "Entry under `[documents.<slug>]`.",
+      "type": "object",
+      "properties": {
+        "path": {
+          "description": "Workspace-relative path to the document directory.",
+          "type": "string"
+        },
+        "prefix": {
+          "description": "Permanent neutral ID prefix matching `^[A-Z][A-Z0-9]{1,5}$`.",
+          "type": "string"
+        }
+      },
+      "additionalProperties": false,
+      "required": [
+        "path",
+        "prefix"
+      ]
+    },
+    "ExtensionConfig": {
+      "description": "Registered extension namespace (`[extensions.<domain>]`).",
+      "type": "object",
+      "properties": {
+        "normative_fields": {
+          "description": "Dotted field paths inside this extension included in the normative hash.",
+          "type": "array",
+          "default": [],
+          "items": {
+            "type": "string"
+          }
+        },
+        "schema": {
+          "description": "Workspace-relative path to the domain JSON Schema.",
+          "type": "string"
+        }
+      },
+      "additionalProperties": false,
+      "required": [
+        "schema"
+      ]
+    },
+    "HashAlgorithm": {
+      "description": "Supported hash algorithms.",
+      "oneOf": [
+        {
+          "description": "SHA-256.",
+          "type": "string",
+          "const": "sha256"
+        }
+      ]
+    },
+    "HashConfig": {
+      "description": "`[hash]` canonical normative hashing settings.",
+      "type": "object",
+      "properties": {
+        "algorithm": {
+          "description": "Digest algorithm.",
+          "$ref": "#/$defs/HashAlgorithm",
+          "default": "sha256"
+        },
+        "normative_fields": {
+          "description": "Core fields included in the normative hash.",
+          "type": "array",
+          "default": [
+            "kind",
+            "title",
+            "statement",
+            "normative_notes"
+          ],
+          "items": {
+            "type": "string"
+          }
+        },
+        "unicode_normalization": {
+          "description": "Unicode normalization form applied before hashing.",
+          "$ref": "#/$defs/UnicodeNormalization",
+          "default": "NFKC"
+        }
+      },
+      "additionalProperties": false
+    },
+    "IdConfig": {
+      "description": "`[id]` generation and validation settings.",
+      "type": "object",
+      "properties": {
+        "length": {
+          "description": "Suffix length for Crockford Base32 IDs (`6..=12`).",
+          "type": "integer",
+          "format": "uint",
+          "default": 8,
+          "minimum": 0
+        },
+        "strategy": {
+          "description": "ID generation strategy.",
+          "$ref": "#/$defs/IdStrategy",
+          "default": "crockford_base32"
+        }
+      },
+      "additionalProperties": false
+    },
+    "IdStrategy": {
+      "description": "Supported ID generation strategies.",
+      "oneOf": [
+        {
+          "description": "Random Crockford Base32 suffix (default).",
+          "type": "string",
+          "const": "crockford_base32"
+        },
+        {
+          "description": "Reserved for ULID strategy.",
+          "type": "string",
+          "const": "ulid"
+        },
+        {
+          "description": "Reserved for monotonic integer strategy.",
+          "type": "string",
+          "const": "monotonic"
+        }
+      ]
+    },
+    "ItemKind": {
+      "description": "Semantic classification of an atomic item.",
+      "oneOf": [
+        {
+          "description": "Problem statement motivating the architecture or requirement.",
+          "type": "string",
+          "const": "problem"
+        },
+        {
+          "description": "High-level objective or desired outcome.",
+          "type": "string",
+          "const": "goal"
+        },
+        {
+          "description": "Guiding architectural principle.",
+          "type": "string",
+          "const": "principle"
+        },
+        {
+          "description": "Normative invariant that must hold continuously.",
+          "type": "string",
+          "const": "invariant"
+        },
+        {
+          "description": "Normative functional or non-functional requirement.",
+          "type": "string",
+          "const": "requirement"
+        },
+        {
+          "description": "External or physical constraint.",
+          "type": "string",
+          "const": "constraint"
+        },
+        {
+          "description": "Justification supporting a decision or invariant.",
+          "type": "string",
+          "const": "rationale"
+        },
+        {
+          "description": "Architectural or design decision.",
+          "type": "string",
+          "const": "decision"
+        },
+        {
+          "description": "Black-box or formal verification scenario (e.g., Definition of Done).",
+          "type": "string",
+          "const": "verification"
+        },
+        {
+          "description": "Informative non-normative note.",
+          "type": "string",
+          "const": "note"
+        }
+      ]
+    },
+    "LineEndings": {
+      "description": "Supported line ending policies.",
+      "oneOf": [
+        {
+          "description": "Unix LF (`\\n`).",
+          "type": "string",
+          "const": "lf"
+        }
+      ]
+    },
+    "LinkRelationRule": {
+      "description": "Governance rule for a named link relation (`[links.relations.<name>]`).",
+      "type": "object",
+      "properties": {
+        "acyclic": {
+          "description": "Whether cycles in this relation are forbidden.",
+          "type": "boolean",
+          "default": false
+        },
+        "allowed_from": {
+          "description": "Allowed source item kinds (empty means any kind).",
+          "type": "array",
+          "default": [],
+          "items": {
+            "$ref": "#/$defs/ItemKind"
+          }
+        },
+        "allowed_to": {
+          "description": "Allowed target item kinds (empty means any kind).",
+          "type": "array",
+          "default": [],
+          "items": {
+            "$ref": "#/$defs/ItemKind"
+          }
+        },
+        "inverse": {
+          "description": "Optional inverse relation name (e.g., `\"verifies\"` for `\"verified_by\"`).",
+          "type": [
+            "string",
+            "null"
+          ],
+          "default": null
+        },
+        "propagate_suspect": {
+          "description": "Whether target hash drift flags links of this relation as suspect.",
+          "type": "boolean",
+          "default": true
+        }
+      },
+      "additionalProperties": false
+    },
+    "LinksConfig": {
+      "description": "`[links]` relation registry.",
+      "type": "object",
+      "properties": {
+        "relations": {
+          "description": "Relation definitions keyed by relation name.",
+          "type": "object",
+          "additionalProperties": {
+            "$ref": "#/$defs/LinkRelationRule"
+          },
+          "default": {}
+        }
+      },
+      "additionalProperties": false
+    },
+    "McpConfig": {
+      "description": "`[mcp]` server isolation and policy configuration.",
+      "type": "object",
+      "properties": {
+        "branch_prefix": {
+          "description": "Git branch prefix for agent proposal branches.",
+          "type": "string",
+          "default": "doctree-agent/"
+        },
+        "forbidden_fields": {
+          "description": "Dotted fields forbidden from MCP write mutations.",
+          "type": "array",
+          "default": [
+            "review.reviewed_hash",
+            "review.ratified_by",
+            "review.ratified_at"
+          ],
+          "items": {
+            "type": "string"
+          }
+        },
+        "max_response_bytes": {
+          "description": "Maximum JSON response size in bytes.",
+          "type": "integer",
+          "format": "uint",
+          "default": 65536,
+          "minimum": 0
+        },
+        "read_only": {
+          "description": "Disables all write tools when `true`.",
+          "type": "boolean",
+          "default": false
+        },
+        "worktree_root": {
+          "description": "Workspace-relative directory holding isolated agent worktrees.",
+          "type": "string",
+          "default": ".worktrees"
+        }
+      },
+      "additionalProperties": false
+    },
+    "ProjectConfig": {
+      "description": "`[project]` metadata.",
+      "type": "object",
+      "properties": {
+        "name": {
+          "description": "Human-readable workspace name.",
+          "type": "string"
+        },
+        "schema_version": {
+          "description": "Config schema version (e.g., `\"1.0\"`).",
+          "type": "string"
+        }
+      },
+      "additionalProperties": false,
+      "required": [
+        "name",
+        "schema_version"
+      ]
+    },
+    "RenderConfig": {
+      "description": "`[render]` compilation targets and output directory.",
+      "type": "object",
+      "properties": {
+        "forbid_volatile_fields": {
+          "description": "Disallow volatile metadata (timestamps, paths, rowids) in rendered outputs.",
+          "type": "boolean",
+          "default": true
+        },
+        "output_dir": {
+          "description": "Workspace-relative output directory for compiled documents.",
+          "type": "string",
+          "default": "generated"
+        },
+        "targets": {
+          "description": "Output targets to generate.",
+          "type": "array",
+          "default": [
+            "markdown",
+            "html"
+          ],
+          "items": {
+            "$ref": "#/$defs/RenderTarget"
+          }
+        },
+        "templates": {
+          "description": "Optional template overrides keyed by target name or role.",
+          "type": "object",
+          "additionalProperties": {
+            "type": "string"
+          },
+          "default": {}
+        }
+      },
+      "additionalProperties": false
+    },
+    "RenderTarget": {
+      "description": "Supported compiler output targets.",
+      "oneOf": [
+        {
+          "description": "Deterministic Markdown output.",
+          "type": "string",
+          "const": "markdown"
+        },
+        {
+          "description": "Standalone offline HTML output.",
+          "type": "string",
+          "const": "html"
+        }
+      ]
+    },
+    "StorageConfig": {
+      "description": "`[storage]` layout and formatting settings.",
+      "type": "object",
+      "properties": {
+        "format_on_write": {
+          "description": "Whether write commands canonically format output TOML.",
+          "type": "boolean",
+          "default": true
+        },
+        "line_endings": {
+          "description": "Required line ending style.",
+          "$ref": "#/$defs/LineEndings",
+          "default": "lf"
+        },
+        "shard_depth": {
+          "description": "Prefix shard depth (`0`, `2`, or `3`).",
+          "type": "integer",
+          "format": "uint",
+          "default": 2,
+          "minimum": 0
+        }
+      },
+      "additionalProperties": false
+    },
+    "UnicodeNormalization": {
+      "description": "Supported Unicode normalization forms.",
+      "oneOf": [
+        {
+          "description": "Unicode NFKC normalization.",
+          "type": "string",
+          "const": "NFKC"
+        }
+      ]
+    },
+    "ValidationConfig": {
+      "description": "`[validation]` workspace integrity checks.",
+      "type": "object",
+      "properties": {
+        "forbid_links_to_tombstones": {
+          "description": "Reject links targeting tombstone items (`split`, `merged`, `retired`).",
+          "type": "boolean",
+          "default": true
+        },
+        "reject_cycles": {
+          "description": "Reject cycles in relations marked `acyclic = true`.",
+          "type": "boolean",
+          "default": true
+        },
+        "reject_orphans": {
+          "description": "Reject active items omitted from `outline.toml`.",
+          "type": "boolean",
+          "default": true
+        },
+        "require_verification_for": {
+          "description": "Item kinds that must carry at least one verification link.",
+          "type": "array",
+          "default": [],
+          "items": {
+            "$ref": "#/$defs/ItemKind"
+          }
+        }
+      },
+      "additionalProperties": false
+    },
+    "WorkspaceFederationConfig": {
+      "description": "Optional `[workspace]` table holding Phase 4 federation sources.",
+      "type": "object",
+      "properties": {
+        "sources": {
+          "description": "External read-only repositories (`[[workspace.sources]]`).",
+          "type": "array",
+          "default": [],
+          "items": {
+            "$ref": "#/$defs/WorkspaceSource"
+          }
+        }
+      },
+      "additionalProperties": false
+    },
+    "WorkspaceSource": {
+      "description": "External repository entry for Phase 4 multi-repo federation (`[[workspace.sources]]`).",
+      "type": "object",
+      "properties": {
+        "alias": {
+          "description": "Short alias used in cross-repo references.",
+          "type": "string"
+        },
+        "path": {
+          "description": "Local or relative path to the external repository.",
+          "type": "string"
+        },
+        "read_only": {
+          "description": "Whether the federated source is read-only.",
+          "type": "boolean",
+          "default": true
+        },
+        "ref": {
+          "description": "Optional pinned Git ref (tag, branch, or SHA).",
+          "type": [
+            "string",
+            "null"
+          ],
+          "default": null
+        }
+      },
+      "additionalProperties": false,
+      "required": [
+        "alias",
+        "path"
+      ]
+    }
+  }
+}

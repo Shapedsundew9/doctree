@@ -1,0 +1,50 @@
+#:schema ../../../../.doctree/schemas/core-item.v1.schema.json
+schema_version = "1.0"
+id = "PV-7K2M9P4X"
+doc = "vision"
+kind = "invariant"
+status = "active"
+title = "Bounded Resource Homeostasis"
+statement = """
+The core must operate indefinitely within a fixed memory and compute envelope—
+dynamically allocating capacity to absorb novel complexity while consolidating,
+compressing, or pruning redundant structure."""
+rationale = "Unbounded growth on finite hardware guarantees failure."
+tags = ["homeostasis", "memory", "pruning"]
+
+[review]
+normative_hash = "sha256:7d3e37cf1d0a05518eef42813f87fcab60a633924310d2c87ef5f536f6391591"
+reviewed_hash = "sha256:7d3e37cf1d0a05518eef42813f87fcab60a633924310d2c87ef5f536f6391591"
+ratified_by = "@lead-architect"
+ratified_at = "2026-12-29"
+
+[authorship]
+origin_author = "@lead-architect"
+contributors = ["@systems-eng"]
+source_system = "human"
+
+[[provenance]]
+source_type = "legacy_markdown"
+ref = "Project Vision Document.md"
+excerpt_locator = "§3 / Bullet 3"
+captured_at = "2026-12-29"
+
+[[links]]
+relation = "justified_by"
+target = "PV-5M8P2R6C"
+target_hash = "sha256:ab8bc17296503e71b47df0e0e47074d0c46cb5470db9d98a945fb3fd10717d95"
+reviewed_by = "@lead-architect"
+reviewed_at = "2026-12-29"
+
+[[links]]
+relation = "verified_by"
+target = "PV-9R4T6W1N"
+target_hash = "sha256:c09bfa1e753518ac5e76199ce7746ae04f3820695ace1a371f81d529f620ef6c"
+reviewed_by = "@qa-lead"
+reviewed_at = "2026-12-29"
+note = "Verified under hard OS memory/VRAM ceiling in Endurance Burn."
+
+[ext.hardware]
+allow_unbounded_growth = false
+envelope = "fixed-memory-and-compute"
+target_class = "commodity-cpu-gpu"

@@ -1,0 +1,29 @@
+#:schema ../../../../.doctree/schemas/core-item.v1.schema.json
+schema_version = "1.0"
+id = "PV-5M8P2R6C"
+doc = "vision"
+kind = "principle"
+status = "active"
+title = "Finite-Hardware Sustainability"
+statement = """
+Intelligence systems deployed into the real world must operate indefinitely on
+finite, commodity hardware rather than assuming unbounded memory or compute
+growth over their lifetime."""
+rationale = "Provides the architectural justification for bounded resource homeostasis."
+tags = ["efficiency", "finite-hardware", "homeostasis"]
+
+[review]
+normative_hash = "sha256:ab8bc17296503e71b47df0e0e47074d0c46cb5470db9d98a945fb3fd10717d95"
+reviewed_hash = "sha256:ab8bc17296503e71b47df0e0e47074d0c46cb5470db9d98a945fb3fd10717d95"
+ratified_by = "@lead-architect"
+ratified_at = "2026-12-29"
+
+[authorship]
+origin_author = "@lead-architect"
+source_system = "human"
+
+[[provenance]]
+source_type = "legacy_markdown"
+ref = "Project Vision Document.md"
+excerpt_locator = "§2 / Principle 2"
+captured_at = "2026-12-29"

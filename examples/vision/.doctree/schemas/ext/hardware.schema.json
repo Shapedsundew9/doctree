@@ -1,0 +1,21 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Hardware Extension",
+  "description": "Resource envelope and hardware target constraints for [ext.hardware].",
+  "type": "object",
+  "required": ["envelope", "target_class", "allow_unbounded_growth"],
+  "properties": {
+    "envelope": {
+      "type": "string",
+      "minLength": 1
+    },
+    "target_class": {
+      "type": "string",
+      "minLength": 1
+    },
+    "allow_unbounded_growth": {
+      "type": "boolean"
+    }
+  },
+  "additionalProperties": false
+}

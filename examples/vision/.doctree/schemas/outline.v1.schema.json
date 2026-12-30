@@ -1,0 +1,142 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Outline",
+  "description": "Pure hierarchy manifest stored at `<doc>/outline.toml`.",
+  "type": "object",
+  "properties": {
+    "doc": {
+      "description": "Document slug owning this outline.",
+      "type": "string"
+    },
+    "nodes": {
+      "description": "Ordered top-level section nodes.",
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/OutlineNode"
+      }
+    },
+    "schema_version": {
+      "description": "Semver schema version (e.g., `\"1.0\"`).",
+      "type": "string"
+    },
+    "title": {
+      "description": "Human-readable document title.",
+      "type": "string"
+    }
+  },
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "doc",
+    "title"
+  ],
+  "$defs": {
+    "OutlineNode": {
+      "description": "Structural node inside [`Outline`].",
+      "type": "object",
+      "properties": {
+        "children": {
+          "description": "Nested child nodes.",
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/OutlineNode"
+          }
+        },
+        "id": {
+          "description": "Stable node identifier within the document (e.g., `\"sec-invariants\"`).",
+          "type": "string"
+        },
+        "items": {
+          "description": "Ordered permanent item IDs placed directly under this node.",
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "kind": {
+          "description": "Structural kind (e.g., `\"section\"`, `\"subsection\"`).",
+          "$ref": "#/$defs/OutlineNodeKind"
+        },
+        "number": {
+          "description": "Whether this node participates in hierarchical numbering.",
+          "type": [
+            "boolean",
+            "null"
+          ]
+        },
+        "render": {
+          "description": "Optional rendering instructions for items inside this node.",
+          "anyOf": [
+            {
+              "$ref": "#/$defs/RenderHint"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "title": {
+          "description": "Section heading text.",
+          "type": "string"
+        }
+      },
+      "additionalProperties": false,
+      "required": [
+        "id",
+        "kind",
+        "title"
+      ]
+    },
+    "OutlineNodeKind": {
+      "description": "Structural node classification inside `outline.toml`.",
+      "oneOf": [
+        {
+          "description": "Top-level section.",
+          "type": "string",
+          "const": "section"
+        },
+        {
+          "description": "Nested subsection.",
+          "type": "string",
+          "const": "subsection"
+        }
+      ]
+    },
+    "RenderHint": {
+      "description": "Presentation hint for rendering an [`OutlineNode`].",
+      "type": "object",
+      "properties": {
+        "columns": {
+          "description": "Optional column field paths (e.g., `[\"title\", \"ext.verification.protocol\"]`) for tables.",
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "style": {
+          "description": "Layout style for items in the section.",
+          "$ref": "#/$defs/RenderStyle"
+        }
+      },
+      "additionalProperties": false,
+      "required": [
+        "style"
+      ]
+    },
+    "RenderStyle": {
+      "description": "Supported rendering styles for outline nodes.",
+      "oneOf": [
+        {
+          "description": "Render items as a bulleted prose list.",
+          "type": "string",
+          "const": "bullet_list"
+        },
+        {
+          "description": "Render items as a structured table using `columns`.",
+          "type": "string",
+          "const": "table"
+        }
+      ]
+    }
+  }
+}

@@ -1,0 +1,20 @@
+[package]
+name = "doctree-render"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+description = "Deterministic Markdown and standalone HTML renderer for doctree."
+
+[dependencies]
+doctree-core = { path = "../doctree-core" }
+minijinja = { workspace = true, features = ["serde"] }
+serde.workspace = true
+serde_json.workspace = true
+thiserror.workspace = true
+
+[dev-dependencies]
+tempfile.workspace = true
+
+[lints]
+workspace = true

@@ -1,0 +1,322 @@
+{% macro render_link_ref(ref) -%}
+{%- if ref.has_anchor %}<a href="#{{ ref.id }}"><code>{{ ref.id }}</code></a>{% else %}<code>{{ ref.id }}</code>{% endif %}{% if ref.title %} ({{ ref.title }}){% endif %}
+{%- endmacro -%}
+{% macro render_toc(nodes) -%}
+<ul class="toc-list">
+{% for node in nodes %}
+  <li>
+    <a href="#{{ node.id }}">{% if node.display_num %}<span class="num">{{ node.display_num }}</span> {% endif %}{{ node.title }}</a>
+    {% if node.children %}{{ render_toc(node.children) }}{% endif %}
+  </li>
+{% endfor %}
+</ul>
+{%- endmacro -%}
+{% macro render_section(section) -%}
+<section id="{{ section.id }}" class="doc-section depth-{{ section.depth }}">
+  <h{{ section.heading_level }} class="section-heading">
+    {% if section.display_num %}<span class="num">{{ section.display_num }}</span> {% endif %}{{ section.title }}
+    <a class="anchor-link" href="#{{ section.id }}" aria-label="Link to section {{ section.title }}">#</a>
+  </h{{ section.heading_level }}>
+  {% if section.style == "table" %}
+    {% if section.rows %}
+    <div class="table-wrap">
+      <table class="spec-table">
+        <thead>
+          <tr>
+            {% for col in section.columns %}<th>{{ col.label }}</th>{% endfor %}
+          </tr>
+        </thead>
+        <tbody>
+          {% for row in section.rows %}
+          <tr id="{{ row.anchor_id }}" class="item-row status-{{ row.status }}">
+            {% for cell in row.cells %}
+            <td>
+              {%- if loop.first and not row.has_status_column and row.status_badge -%}
+                <span class="badge badge-{{ row.status }}">{{ row.status_badge }}</span> {% endif -%}
+              {%- if cell.column == "id" -%}
+                <a class="id-anchor" href="#{{ row.anchor_id }}"><code>{{ cell.value }}</code></a>
+              {%- elif cell.column == "status" -%}
+                <span class="badge badge-{{ row.status }}">{{ cell.value }}</span>
+              {%- else -%}
+                {{ cell.value }}
+              {%- endif -%}
+            </td>
+            {% endfor %}
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+    {% for item in section.deprecated_items %}
+    <div class="notice notice-deprecated">
+      <strong>Deprecated (<code>{{ item.id }}</code>):</strong> {{ item.title }} is deprecated.
+      {% if item.lifecycle.superseded_by %}Superseded by: {% for ref in item.lifecycle.superseded_by %}{{ render_link_ref(ref) }}{% if not loop.last %}, {% endif %}{% endfor %}.{% endif %}
+      {% if item.lifecycle.retired_reason %}Reason: {{ item.lifecycle.retired_reason }}{% endif %}
+    </div>
+    {% endfor %}
+    {% endif %}
+  {% else %}
+    {% if section.items %}
+    <div class="item-list">
+      {% for item in section.items %}
+      <article id="{{ item.anchor_id }}" class="item-card status-{{ item.status }}">
+        <header class="item-header">
+          {% if item.display_num %}<span class="num">{{ item.display_num }}</span>{% endif %}
+          <a class="item-id" href="#{{ item.anchor_id }}"><code>{{ item.id }}</code></a>
+          <span class="badge badge-kind">{{ item.kind }}</span>
+          {% if item.status_badge %}<span class="badge badge-{{ item.status }}">{{ item.status_badge }}</span>{% endif %}
+          <strong class="item-title">{{ item.title }}</strong>
+        </header>
+        <p class="item-statement">{{ item.statement }}</p>
+        {% if item.status == "deprecated" %}
+        <div class="notice notice-deprecated">
+          <strong>Deprecated:</strong> This item is deprecated.
+          {% if item.lifecycle.superseded_by %}Superseded by: {% for ref in item.lifecycle.superseded_by %}{{ render_link_ref(ref) }}{% if not loop.last %}, {% endif %}{% endfor %}.{% endif %}
+          {% if item.lifecycle.retired_reason %}Reason: {{ item.lifecycle.retired_reason }}{% endif %}
+        </div>
+        {% endif %}
+        {% if item.normative_notes %}<p class="item-meta"><strong>Normative notes:</strong> {{ item.normative_notes }}</p>{% endif %}
+        {% if item.rationale %}<p class="item-meta"><strong>Rationale:</strong> {{ item.rationale }}</p>{% endif %}
+        {% if item.notes %}<p class="item-meta"><strong>Notes:</strong> {{ item.notes }}</p>{% endif %}
+        {% if item.links %}
+        <p class="item-meta">
+          <strong>Links:</strong>
+          {% for link in item.links %}<span class="link-chip"><code>{{ link.relation }}</code> → {% if link.has_anchor %}<a href="#{{ link.target }}"><code>{{ link.target }}</code></a>{% else %}<code>{{ link.target }}</code>{% endif %}</span>{% if not loop.last %} {% endif %}{% endfor %}
+        </p>
+        {% endif %}
+        {% if item.tags %}
+        <p class="item-meta">
+          <strong>Tags:</strong>
+          {% for tag in item.tags %}<span class="tag">{{ tag }}</span>{% if not loop.last %} {% endif %}{% endfor %}
+        </p>
+        {% endif %}
+      </article>
+      {% endfor %}
+    </div>
+    {% endif %}
+  {% endif %}
+  {% for child in section.children %}{{ render_section(child) }}{% endfor %}
+</section>
+{%- endmacro -%}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{{ title }}</title>
+  <style>
+    :root {
+      --bg: #ffffff;
+      --surface: #f8fafc;
+      --border: #e2e8f0;
+      --text: #0f172a;
+      --muted: #475569;
+      --accent: #1d4ed8;
+      --code-bg: #f1f5f9;
+      --badge-kind-bg: #eff6ff;
+      --badge-kind-fg: #1e40af;
+      --badge-proposed-bg: #fef3c7;
+      --badge-proposed-fg: #92400e;
+      --badge-draft-bg: #e2e8f0;
+      --badge-draft-fg: #334155;
+      --badge-deprecated-bg: #fee2e2;
+      --badge-deprecated-fg: #991b1b;
+      --badge-tombstone-bg: #f3e8ff;
+      --badge-tombstone-fg: #6b21a8;
+      --notice-deprecated-bg: #fef2f2;
+      --notice-deprecated-border: #dc2626;
+    }
+    @media (prefers-color-scheme: dark) {
+      :root {
+        --bg: #0f172a;
+        --surface: #1e293b;
+        --border: #334155;
+        --text: #e2e8f0;
+        --muted: #94a3b8;
+        --accent: #60a5fa;
+        --code-bg: #0b1120;
+        --badge-kind-bg: #1e3a8a;
+        --badge-kind-fg: #bfdbfe;
+        --badge-proposed-bg: #451a03;
+        --badge-proposed-fg: #fcd34d;
+        --badge-draft-bg: #334155;
+        --badge-draft-fg: #cbd5e1;
+        --badge-deprecated-bg: #450a0a;
+        --badge-deprecated-fg: #fca5a5;
+        --badge-tombstone-bg: #3b0764;
+        --badge-tombstone-fg: #d8b4fe;
+        --notice-deprecated-bg: #2a1215;
+        --notice-deprecated-border: #ef4444;
+      }
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0 auto;
+      max-width: 68rem;
+      padding: 2rem 1.25rem 4rem;
+      background: var(--bg);
+      color: var(--text);
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      line-height: 1.6;
+    }
+    a { color: var(--accent); text-decoration: none; }
+    a:hover { text-decoration: underline; }
+    code {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      font-size: 0.9em;
+      background: var(--code-bg);
+      padding: 0.1rem 0.35rem;
+      border-radius: 0.25rem;
+    }
+    .doc-header {
+      border-bottom: 2px solid var(--border);
+      padding-bottom: 1rem;
+      margin-bottom: 1.5rem;
+    }
+    .doc-header h1 { margin: 0 0 0.25rem; font-size: 2rem; line-height: 1.25; }
+    .doc-subtitle { margin: 0; color: var(--muted); font-size: 0.95rem; }
+    .toc {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 0.5rem;
+      padding: 1rem 1.25rem;
+      margin-bottom: 2rem;
+    }
+    .toc h2 { margin: 0 0 0.5rem; font-size: 1rem; text-transform: uppercase; letter-spacing: 0.04em; color: var(--muted); }
+    .toc-list { margin: 0.25rem 0; padding-left: 1.25rem; }
+    .doc-section { margin-top: 2rem; }
+    .section-heading {
+      border-bottom: 1px solid var(--border);
+      padding-bottom: 0.35rem;
+      display: flex;
+      align-items: baseline;
+      gap: 0.4rem;
+    }
+    .anchor-link { color: var(--muted); font-weight: 400; font-size: 0.85em; opacity: 0.6; }
+    .anchor-link:hover { opacity: 1; }
+    .num { font-weight: 700; color: var(--accent); }
+    .item-list { display: flex; flex-direction: column; gap: 0.9rem; margin-top: 1rem; }
+    .item-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 0.5rem;
+      padding: 0.9rem 1.1rem;
+      scroll-margin-top: 1rem;
+    }
+    .item-card.status-proposed { border-left: 4px solid #d97706; }
+    .item-card.status-deprecated { border-left: 4px solid #dc2626; }
+    .item-card.status-draft { border-left: 4px dashed var(--muted); opacity: 0.9; }
+    .item-header { display: flex; flex-wrap: wrap; align-items: center; gap: 0.45rem; margin-bottom: 0.4rem; }
+    .item-title { font-size: 1.02rem; }
+    .item-statement { margin: 0.25rem 0 0.5rem; white-space: pre-wrap; }
+    .item-meta { margin: 0.3rem 0; font-size: 0.9rem; color: var(--muted); }
+    .badge {
+      display: inline-block;
+      font-size: 0.72rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.03em;
+      padding: 0.1rem 0.45rem;
+      border-radius: 999px;
+      background: var(--badge-draft-bg);
+      color: var(--badge-draft-fg);
+    }
+    .badge-kind { background: var(--badge-kind-bg); color: var(--badge-kind-fg); }
+    .badge-proposed { background: var(--badge-proposed-bg); color: var(--badge-proposed-fg); }
+    .badge-draft { background: var(--badge-draft-bg); color: var(--badge-draft-fg); }
+    .badge-deprecated { background: var(--badge-deprecated-bg); color: var(--badge-deprecated-fg); }
+    .badge-active { background: var(--badge-kind-bg); color: var(--badge-kind-fg); }
+    .badge-split, .badge-merged, .badge-retired {
+      background: var(--badge-tombstone-bg);
+      color: var(--badge-tombstone-fg);
+    }
+    .tag {
+      display: inline-block;
+      font-size: 0.8rem;
+      background: var(--code-bg);
+      border: 1px solid var(--border);
+      padding: 0.05rem 0.4rem;
+      border-radius: 0.25rem;
+    }
+    .link-chip { margin-right: 0.5rem; }
+    .notice-deprecated {
+      margin: 0.6rem 0;
+      padding: 0.6rem 0.85rem;
+      background: var(--notice-deprecated-bg);
+      border-left: 3px solid var(--notice-deprecated-border);
+      border-radius: 0.25rem;
+      font-size: 0.92rem;
+    }
+    .table-wrap { overflow-x: auto; margin-top: 1rem; }
+    .spec-table { width: 100%; border-collapse: collapse; font-size: 0.92rem; }
+    .spec-table th, .spec-table td {
+      border: 1px solid var(--border);
+      padding: 0.55rem 0.7rem;
+      text-align: left;
+      vertical-align: top;
+    }
+    .spec-table thead th { background: var(--surface); font-weight: 600; }
+    .spec-table tr.item-row { scroll-margin-top: 1rem; }
+    .spec-table tr.status-proposed { background: color-mix(in srgb, var(--badge-proposed-bg) 25%, transparent); }
+    .spec-table tr.status-deprecated { background: color-mix(in srgb, var(--badge-deprecated-bg) 25%, transparent); }
+    .tombstone-card {
+      background: var(--surface);
+      border: 1px dashed var(--border);
+      border-radius: 0.5rem;
+      padding: 0.8rem 1.05rem;
+      margin-bottom: 0.75rem;
+      scroll-margin-top: 1rem;
+    }
+    .doc-footer {
+      margin-top: 3rem;
+      padding-top: 1rem;
+      border-top: 1px solid var(--border);
+      font-size: 0.85rem;
+      color: var(--muted);
+    }
+    @media print {
+      body { max-width: none; padding: 0; }
+      .item-card, .tombstone-card { break-inside: avoid; }
+    }
+  </style>
+</head>
+<body>
+  <header class="doc-header">
+    <h1>{{ title }}</h1>
+    <p class="doc-subtitle">{{ project_name }} · Document <code>{{ doc }}</code> · Prefix <code>{{ prefix }}</code></p>
+  </header>
+  {% if sections and not is_preview %}
+  <nav class="toc" aria-label="Table of contents">
+    <h2>Contents</h2>
+    {{ render_toc(sections) }}
+    {% if has_tombstones %}<ul class="toc-list"><li><a href="#tombstone-appendix">Tombstone Appendix</a></li></ul>{% endif %}
+  </nav>
+  {% endif %}
+  <main>
+    {% for section in sections %}{{ render_section(section) }}{% endfor %}
+    {% if has_tombstones and not is_preview %}
+    <section id="tombstone-appendix" class="doc-section">
+      <h2 class="section-heading">Tombstone Appendix <a class="anchor-link" href="#tombstone-appendix" aria-label="Link to Tombstone Appendix">#</a></h2>
+      <p class="item-meta">Retired, split, and merged items retained for permanent traceability.</p>
+      {% for t in tombstones %}
+      <article id="{{ t.anchor_id }}" class="tombstone-card status-{{ t.status }}">
+        <header class="item-header">
+          <a class="item-id" href="#{{ t.anchor_id }}"><code>{{ t.id }}</code></a>
+          <span class="badge badge-{{ t.status }}">{{ t.status_label }}</span>
+          <span class="badge badge-kind">{{ t.kind }}</span>
+          <strong class="item-title">{{ t.title }}</strong>
+        </header>
+        <p class="item-statement">{{ t.statement }}</p>
+        {% if t.split_into %}<p class="item-meta"><strong>Split into:</strong> {% for ref in t.split_into %}{{ render_link_ref(ref) }}{% if not loop.last %}, {% endif %}{% endfor %}</p>{% endif %}
+        {% if t.superseded_by %}<p class="item-meta"><strong>Superseded by:</strong> {% for ref in t.superseded_by %}{{ render_link_ref(ref) }}{% if not loop.last %}, {% endif %}{% endfor %}</p>{% endif %}
+        {% if t.retired_reason %}<p class="item-meta"><strong>Reason:</strong> {{ t.retired_reason }}</p>{% endif %}
+      </article>
+      {% endfor %}
+    </section>
+    {% endif %}
+  </main>
+  <footer class="doc-footer">
+    Rendered deterministically by <code>doctree</code>.
+  </footer>
+</body>
+</html>

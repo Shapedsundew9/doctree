@@ -1,0 +1,23 @@
+#:schema ../../../../.doctree/schemas/core-item.v1.schema.json
+schema_version = "1.0"
+id = "PV-1B5C8D2Q"
+doc = "vision"
+kind = "invariant"
+status = "split"
+title = "Legacy Combined Resource & Parallelism Clause"
+statement = """
+(Historical record retained for auditability.) Combined fixed-budget homeostasis
+with SIMD/SIMT silicon-native parallelism in a single requirement."""
+rationale = "Split so memory homeostasis and vector parallelism can be verified independently."
+
+[review]
+normative_hash = "sha256:6d6aec234b416da03df5d0c75496aecc9abfe69667f954b0fa5f0cb0b182861a"
+
+[authorship]
+origin_author = "@lead-architect"
+source_system = "human"
+
+[lifecycle]
+superseded_by = ["PV-7K2M9P4X", "PV-4N8Q1Z5W"]
+split_into = ["PV-7K2M9P4X", "PV-4N8Q1Z5W"]
+retired_reason = "Violated atomic-claim rule; split into two independently testable invariants."

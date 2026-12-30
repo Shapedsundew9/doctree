@@ -1,0 +1,30 @@
+#:schema ../../../../.doctree/schemas/core-item.v1.schema.json
+schema_version = "1.0"
+id = "PV-3F9A2K7M"
+doc = "vision"
+kind = "problem"
+status = "active"
+title = "Train Once, Freeze Forever"
+statement = """
+A model is optimized offline over a static dataset, then deployed as a fixed,
+immutable function. Continuous adaptation in a changing world requires
+retraining or fine-tuning, both of which induce catastrophic forgetting of
+prior competencies."""
+rationale = "Captures the core structural rigidity of offline monolithic tensor optimization."
+tags = ["catastrophic-forgetting", "continual-learning", "offline-training"]
+
+[review]
+normative_hash = "sha256:a812061400917ae1552b502fb59daed4c16f851963af824b7222ddecc401faab"
+reviewed_hash = "sha256:a812061400917ae1552b502fb59daed4c16f851963af824b7222ddecc401faab"
+ratified_by = "project-architect"
+ratified_at = "2026-12-29"
+
+[authorship]
+origin_author = "project-architect"
+source_system = "human"
+
+[[provenance]]
+source_type = "legacy_markdown"
+ref = "Project Vision Document.md"
+excerpt_locator = "§1 / Bullet 1"
+captured_at = "2026-12-29"

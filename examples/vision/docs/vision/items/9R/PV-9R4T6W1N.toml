@@ -1,0 +1,42 @@
+#:schema ../../../../.doctree/schemas/core-item.v1.schema.json
+schema_version = "1.0"
+id = "PV-9R4T6W1N"
+doc = "vision"
+kind = "verification"
+status = "active"
+title = "Homeostatic Indefinite Stability"
+statement = """
+Under prolonged, open-ended operation within a fixed memory and compute budget,
+the core dynamically allocates capacity for new complexity and consolidates or
+prunes unused structure—never diverging, saturating into rigidity, or exhausting
+hardware resources."""
+tags = ["black-box", "dod", "endurance"]
+
+[review]
+normative_hash = "sha256:c09bfa1e753518ac5e76199ce7746ae04f3820695ace1a371f81d529f620ef6c"
+reviewed_hash = "sha256:c09bfa1e753518ac5e76199ce7746ae04f3820695ace1a371f81d529f620ef6c"
+ratified_by = "@qa-lead"
+ratified_at = "2026-12-29"
+
+[authorship]
+origin_author = "@qa-lead"
+source_system = "human"
+
+[[links]]
+relation = "verifies"
+target = "PV-7K2M9P4X"
+target_hash = "sha256:7d3e37cf1d0a05518eef42813f87fcab60a633924310d2c87ef5f536f6391591"
+reviewed_by = "@qa-lead"
+reviewed_at = "2026-12-29"
+
+[ext.verification]
+failure_mode_caught = "Unbounded capacity leaks, silent numerical drift, and structural ossification."
+pass_signal = """
+Zero out-of-memory crashes or numerical divergence, stable memory below the cap,
+and fresh-task learning speed at the end comparable to the beginning."""
+protocol = """
+Pin the core inside a hard OS memory/VRAM ceiling. Run a continuous,
+non-repeating, adversarial stream (drifting distributions, corrupted bursts)
+over an extended duration, then introduce a brand-new task at the end."""
+scenario_name = "The Resource-Capped Endurance Burn"
+telemetry = ["wall_clock_latency", "cpu_gpu_utilization", "memory_footprint"]

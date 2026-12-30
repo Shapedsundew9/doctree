@@ -1,0 +1,26 @@
+#:schema ../../../../.doctree/schemas/core-item.v1.schema.json
+schema_version = "1.0"
+id = "ARCH-WMKTBNWG"
+doc = "architecture"
+kind = "requirement"
+status = "proposed"
+title = "Eight Blocking CI Validation Checks"
+statement = "CI shall run eight checks on pull requests: strict core/extension schema validation, global ID uniqueness, tree integrity (no orphans or outline cycles), referential integrity, suspect-link audit, verification coverage policy, render drift check, and ratification integrity check."
+tags = ["ci", "requirement"]
+
+[review]
+normative_hash = "sha256:8ae17a9ddbf396ab07391d80f1e9d30cf932530e751adc0dcec7650c5e881d63"
+
+[authorship]
+origin_author = "agent:dogfood-arch-spec"
+source_system = "mcp"
+
+[[provenance]]
+source_type = "legacy_html"
+ref = "docs/git_backed_requirements_structured_document_architecture_specification.html"
+source_hash = "sha256:90ba22cd6ba156db683c945cfaae561a3af60aee50fc55a0ee217730f19385ec"
+excerpt_locator = "§09 Deterministic Compilation, CI Validation & Governance / Table 1"
+
+[[links]]
+relation = "refines"
+target = "ARCH-NDN5BD75"

@@ -1,0 +1,26 @@
+#:schema ../../../../.doctree/schemas/core-item.v1.schema.json
+schema_version = "1.0"
+id = "ARCH-NDN5BD75"
+doc = "architecture"
+kind = "invariant"
+status = "proposed"
+title = "Tamper-Evident Ratification Integrity Gate"
+statement = "Agent branches, commits carrying Doctree-Agent-Session trailers, and newly added mcp-authored items shall never create or mutate review.reviewed_hash, review.ratified_by, review.ratified_at, or link approval fields (reviewed_by, reviewed_at, target_hash advance)."
+tags = ["ci", "governance", "invariant"]
+
+[review]
+normative_hash = "sha256:cc86999605afd302051f89f3f9dff870923331b38d4df5409a1659e288663d13"
+
+[authorship]
+origin_author = "agent:dogfood-arch-spec"
+source_system = "mcp"
+
+[[provenance]]
+source_type = "legacy_html"
+ref = "docs/git_backed_requirements_structured_document_architecture_specification.html"
+source_hash = "sha256:90ba22cd6ba156db683c945cfaae561a3af60aee50fc55a0ee217730f19385ec"
+excerpt_locator = "§09 Deterministic Compilation, CI Validation & Governance / Table 1"
+
+[[links]]
+relation = "verified_by"
+target = "ARCH-4P9FHG5B"

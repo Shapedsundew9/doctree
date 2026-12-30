@@ -1,0 +1,26 @@
+#:schema ../../../../.doctree/schemas/core-item.v1.schema.json
+schema_version = "1.0"
+id = "ARCH-PFMY1JFM"
+doc = "architecture"
+kind = "requirement"
+status = "proposed"
+title = "Six Compiler Determinism Guarantees"
+statement = "Enforce (1) #[serde(deny_unknown_fields)], (2) BTreeMap ordering everywhere with zero HashMap randomness, (3) canonical fmt sorting keys, tags, and [[links]] with LF line endings, (4) pure outline+item rendering breaking ties by ID, (5) zero volatile metadata, and (6) CI render --check drift detection."
+tags = ["compiler", "requirement"]
+
+[review]
+normative_hash = "sha256:179635015199ec2025e2a306114e5137badc94fc98787757673b2130126578ca"
+
+[authorship]
+origin_author = "agent:dogfood-arch-spec"
+source_system = "mcp"
+
+[[provenance]]
+source_type = "legacy_html"
+ref = "docs/git_backed_requirements_structured_document_architecture_specification.html"
+source_hash = "sha256:90ba22cd6ba156db683c945cfaae561a3af60aee50fc55a0ee217730f19385ec"
+excerpt_locator = "§09 Deterministic Compilation, CI Validation & Governance"
+
+[[links]]
+relation = "refines"
+target = "ARCH-DQJF6HNT"

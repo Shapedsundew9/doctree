@@ -1,0 +1,26 @@
+#:schema ../../../../.doctree/schemas/core-item.v1.schema.json
+schema_version = "1.0"
+id = "ARCH-DQJF6HNT"
+doc = "architecture"
+kind = "invariant"
+status = "proposed"
+title = "Byte-Identical Deterministic Compilation"
+statement = "Compiling the same validated workspace across different machines or CI runners shall produce byte-identical Markdown and standalone offline HTML outputs with zero timestamps, hostnames, temp paths, or SQLite rowids."
+tags = ["compiler", "determinism", "invariant"]
+
+[review]
+normative_hash = "sha256:58648f4d45e8bced17a57755ff6f8903731e8ecea803badeba6972a352d51ed9"
+
+[authorship]
+origin_author = "agent:dogfood-arch-spec"
+source_system = "mcp"
+
+[[provenance]]
+source_type = "legacy_html"
+ref = "docs/git_backed_requirements_structured_document_architecture_specification.html"
+source_hash = "sha256:90ba22cd6ba156db683c945cfaae561a3af60aee50fc55a0ee217730f19385ec"
+excerpt_locator = "§09 Deterministic Compilation, CI Validation & Governance"
+
+[[links]]
+relation = "verified_by"
+target = "ARCH-4P9FHG5B"

@@ -1,0 +1,22 @@
+#:schema ../../../../.doctree/schemas/core-item.v1.schema.json
+schema_version = "1.0"
+id = "ARCH-4P9FHG5B"
+doc = "architecture"
+kind = "verification"
+status = "proposed"
+title = "CI Render Drift and Ratification Integrity Verification"
+statement = "Verify that render --check fails on any stale generated artifact and check-ratification --base <ref> blocks agent-branch, trailer-tagged, or pre-ratified mcp item mutations while passing clean human ratification commits."
+tags = ["ci", "verification"]
+
+[review]
+normative_hash = "sha256:89ddffa715919f4ab3fdf36db925fbb83292a461fd4f01b19479b8f4d44a00a0"
+
+[authorship]
+origin_author = "agent:dogfood-arch-spec"
+source_system = "mcp"
+
+[[provenance]]
+source_type = "legacy_html"
+ref = "docs/git_backed_requirements_structured_document_architecture_specification.html"
+source_hash = "sha256:90ba22cd6ba156db683c945cfaae561a3af60aee50fc55a0ee217730f19385ec"
+excerpt_locator = "§09 Deterministic Compilation, CI Validation & Governance / Code 1"

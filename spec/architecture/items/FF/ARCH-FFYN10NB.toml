@@ -1,0 +1,26 @@
+#:schema ../../../../.doctree/schemas/core-item.v1.schema.json
+schema_version = "1.0"
+id = "ARCH-FFYN10NB"
+doc = "architecture"
+kind = "constraint"
+status = "proposed"
+title = "CODEOWNERS Protection on Schema and Governance Config"
+statement = "Protect doctree.toml, .doctree/, specification directories, and CI workflow files with GitHub CODEOWNERS review rules paired with required CI status checks."
+tags = ["ci", "constraint", "governance"]
+
+[review]
+normative_hash = "sha256:85c44adaceb50d6afc698d41d967d52684994401a209d6892467fb3c3cd419c0"
+
+[authorship]
+origin_author = "agent:dogfood-arch-spec"
+source_system = "mcp"
+
+[[provenance]]
+source_type = "legacy_html"
+ref = "docs/git_backed_requirements_structured_document_architecture_specification.html"
+source_hash = "sha256:90ba22cd6ba156db683c945cfaae561a3af60aee50fc55a0ee217730f19385ec"
+excerpt_locator = "§09 Deterministic Compilation, CI Validation & Governance / Table 1"
+
+[[links]]
+relation = "derives_from"
+target = "ARCH-NDN5BD75"

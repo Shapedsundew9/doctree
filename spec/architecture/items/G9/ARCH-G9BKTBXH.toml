@@ -1,0 +1,26 @@
+#:schema ../../../../.doctree/schemas/core-item.v1.schema.json
+schema_version = "1.0"
+id = "ARCH-G9BKTBXH"
+doc = "architecture"
+kind = "requirement"
+status = "proposed"
+title = "Explicit Authorship and Provenance Records"
+statement = "Item schemas shall preserve immutable authorship.origin_author, optional contributors, source_system (e.g. human or mcp), and [[provenance]] entries capturing source_type, ref, optional source_hash, excerpt_locator, and captured_at."
+tags = ["provenance", "requirement"]
+
+[review]
+normative_hash = "sha256:01cce72b592979c59cd0ab71783c21c8033be0b7cd63b9ff13098b48edf51b9c"
+
+[authorship]
+origin_author = "agent:dogfood-arch-spec"
+source_system = "mcp"
+
+[[provenance]]
+source_type = "legacy_html"
+ref = "docs/git_backed_requirements_structured_document_architecture_specification.html"
+source_hash = "sha256:90ba22cd6ba156db683c945cfaae561a3af60aee50fc55a0ee217730f19385ec"
+excerpt_locator = "§04 Extensible TOML Schema Specification / Core Item Field Reference / Table 1"
+
+[[links]]
+relation = "refines"
+target = "ARCH-Z9XRATFF"

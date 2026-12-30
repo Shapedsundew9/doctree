@@ -23,3 +23,10 @@ kind = "section"
 title = "Identifier Strategy, Lifecycle & Semantic Hashing"
 number = true
 items = ["ARCH-HSYD1N5J", "ARCH-PSWYVWWD", "ARCH-4DY8JC7T", "ARCH-QRY8N6C4", "ARCH-JF34VZFW", "ARCH-47KY2GPV", "ARCH-82WY8K71", "ARCH-8M2Y9964", "ARCH-1PGEQ6KS"]
+
+[[nodes]]
+id = "sec-04-schema"
+kind = "section"
+title = "Extensible TOML Schema Specification"
+number = true
+items = ["ARCH-Z9XRATFF", "ARCH-P1639KTD", "ARCH-G9BKTBXH", "ARCH-V4VKQCJK", "ARCH-ECMR5DS2", "ARCH-PQYWP046"]

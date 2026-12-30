@@ -1,0 +1,26 @@
+#:schema ../../../../.doctree/schemas/core-item.v1.schema.json
+schema_version = "1.0"
+id = "ARCH-ECMR5DS2"
+doc = "architecture"
+kind = "requirement"
+status = "proposed"
+title = "Semver Schema Evolution and Idempotent Migration"
+statement = "Additive optional fields shall increment minor schema_version (1.0 to 1.1); breaking structural changes shall require a major version bump accompanied by an idempotent migrate transform."
+tags = ["migration", "requirement"]
+
+[review]
+normative_hash = "sha256:bc568337248878b9c803e4c7b594ff455b682d10c66dacbfa5c817b56e02d123"
+
+[authorship]
+origin_author = "agent:dogfood-arch-spec"
+source_system = "mcp"
+
+[[provenance]]
+source_type = "legacy_html"
+ref = "docs/git_backed_requirements_structured_document_architecture_specification.html"
+source_hash = "sha256:90ba22cd6ba156db683c945cfaae561a3af60aee50fc55a0ee217730f19385ec"
+excerpt_locator = "§04 Extensible TOML Schema Specification / Dual Validation & Schema Evolution"
+
+[[links]]
+relation = "refines"
+target = "ARCH-V4VKQCJK"

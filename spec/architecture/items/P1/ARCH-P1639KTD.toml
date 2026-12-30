@@ -1,0 +1,22 @@
+#:schema ../../../../.doctree/schemas/core-item.v1.schema.json
+schema_version = "1.0"
+id = "ARCH-P1639KTD"
+doc = "architecture"
+kind = "decision"
+status = "proposed"
+title = "Array-of-Tables Link Edges for Per-Edge Hashes"
+statement = "Represent traceability edges as [[links]] array-of-tables (relation, target, target_hash, reviewed_by, reviewed_at, note) canonically sorted by (relation, target) rather than flat string arrays, enabling directional suspect-link detection."
+tags = ["decision", "links", "schema"]
+
+[review]
+normative_hash = "sha256:1058426bed0324ec36c5effc293a7d9ff32580d4e9fc4e671ce04f2814a8c9de"
+
+[authorship]
+origin_author = "agent:dogfood-arch-spec"
+source_system = "mcp"
+
+[[provenance]]
+source_type = "legacy_html"
+ref = "docs/git_backed_requirements_structured_document_architecture_specification.html"
+source_hash = "sha256:90ba22cd6ba156db683c945cfaae561a3af60aee50fc55a0ee217730f19385ec"
+excerpt_locator = "§04 Extensible TOML Schema Specification / Core Item Field Reference"

@@ -1,0 +1,22 @@
+#:schema ../../../../.doctree/schemas/core-item.v1.schema.json
+schema_version = "1.0"
+id = "ARCH-PQYWP046"
+doc = "architecture"
+kind = "note"
+status = "proposed"
+title = "Atomic Decomposition and Representative TOML Examples"
+statement = "When authoring from legacy prose documents, split multi-claim blockquotes and dense table rows into atomic, falsifiable claims rather than splitting mechanically on grammatical periods. Section 04 provides canonical TOML examples for problem, invariant, verification, tombstone, and outline manifests."
+tags = ["authoring", "note"]
+
+[review]
+normative_hash = "sha256:6362e569157a4f1f897fc7b3330734b66fa3351fae01939a365864f5d136655c"
+
+[authorship]
+origin_author = "agent:dogfood-arch-spec"
+source_system = "mcp"
+
+[[provenance]]
+source_type = "legacy_html"
+ref = "docs/git_backed_requirements_structured_document_architecture_specification.html"
+source_hash = "sha256:90ba22cd6ba156db683c945cfaae561a3af60aee50fc55a0ee217730f19385ec"
+excerpt_locator = "§04 Extensible TOML Schema Specification / Interactive Schema Examples Viewer"

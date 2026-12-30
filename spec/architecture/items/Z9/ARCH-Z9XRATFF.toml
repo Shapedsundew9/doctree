@@ -1,0 +1,26 @@
+#:schema ../../../../.doctree/schemas/core-item.v1.schema.json
+schema_version = "1.0"
+id = "ARCH-Z9XRATFF"
+doc = "architecture"
+kind = "requirement"
+status = "proposed"
+title = "Closed Core Schema with Controlled Extensions"
+statement = "Every item TOML file shall conform to a strict closed core schema (#[serde(deny_unknown_fields)]) with required schema_version, id, doc, kind, status, title, statement, and authorship.origin_author fields, plus registered domain namespaces under [ext.<domain>]."
+tags = ["requirement", "schema"]
+
+[review]
+normative_hash = "sha256:75de0824c9ab38737724eeb9312c668f972721a7f727ed665ed88ca73c05057a"
+
+[authorship]
+origin_author = "agent:dogfood-arch-spec"
+source_system = "mcp"
+
+[[provenance]]
+source_type = "legacy_html"
+ref = "docs/git_backed_requirements_structured_document_architecture_specification.html"
+source_hash = "sha256:90ba22cd6ba156db683c945cfaae561a3af60aee50fc55a0ee217730f19385ec"
+excerpt_locator = "§04 Extensible TOML Schema Specification / Core Item Field Reference / Table 1"
+
+[[links]]
+relation = "refines"
+target = "ARCH-V4VKQCJK"

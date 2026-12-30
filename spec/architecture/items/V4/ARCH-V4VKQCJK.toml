@@ -1,0 +1,22 @@
+#:schema ../../../../.doctree/schemas/core-item.v1.schema.json
+schema_version = "1.0"
+id = "ARCH-V4VKQCJK"
+doc = "architecture"
+kind = "decision"
+status = "proposed"
+title = "Rust Structs as Authoritative Schema with JSON Schema Export"
+statement = "Maintain Rust structs as the single authoritative schema definition and export Draft 2020-12 JSON Schemas via schemars for editor validation (Taplo via #:schema directives) alongside runtime serde and extension checks."
+tags = ["decision", "schema"]
+
+[review]
+normative_hash = "sha256:36e0660fcc16e8b9817053e949b44d3b629919b5270b90bfcbe1b20176fa2384"
+
+[authorship]
+origin_author = "agent:dogfood-arch-spec"
+source_system = "mcp"
+
+[[provenance]]
+source_type = "legacy_html"
+ref = "docs/git_backed_requirements_structured_document_architecture_specification.html"
+source_hash = "sha256:90ba22cd6ba156db683c945cfaae561a3af60aee50fc55a0ee217730f19385ec"
+excerpt_locator = "§04 Extensible TOML Schema Specification / Dual Validation & Schema Evolution"

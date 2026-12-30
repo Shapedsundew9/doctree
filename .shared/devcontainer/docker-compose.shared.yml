@@ -7,3 +7,5 @@ services:
                   NEO4J_PASSWORD: ${NEO4J_PASSWORD:-password}
                   NEO4J_DATABASE: ${NEO4J_DATABASE:-neo4j}
                   ANTIGRAVITY_MIC: ${ANTIGRAVITY_MIC:-10.254.100.1:4713}
+                  GIT_USER_NAME: ${GIT_USER_NAME:-git}
+                  GIT_USER_EMAIL: ${GIT_USER_EMAIL:-git@example.com}

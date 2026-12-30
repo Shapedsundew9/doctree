@@ -71,6 +71,8 @@
 	"remoteEnv": {
 		"NEO4J_USERNAME": "${localEnv:NEO4J_USERNAME:neo4j}",
 		"NEO4J_PASSWORD": "${localEnv:NEO4J_PASSWORD:password}",
-		"NEO4J_DATABASE": "${localEnv:NEO4J_DATABASE:neo4j}"
+		"NEO4J_DATABASE": "${localEnv:NEO4J_DATABASE:neo4j}",
+		"GIT_USER_NAME": "${localEnv:GIT_USER_NAME:git}",
+		"GIT_USER_EMAIL": "${localEnv:GIT_USER_EMAIL:git@example.com}"
 	}
 }

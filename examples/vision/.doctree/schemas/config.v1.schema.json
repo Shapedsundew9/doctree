@@ -173,12 +173,48 @@
         "prefix": {
           "description": "Permanent neutral ID prefix matching `^[A-Z][A-Z0-9]{1,5}$`.",
           "type": "string"
+        },
+        "profile": {
+          "description": "Optional document authoring and validation profile.",
+          "anyOf": [
+            {
+              "$ref": "#/$defs/DocumentProfile"
+            },
+            {
+              "type": "null"
+            }
+          ]
         }
       },
       "additionalProperties": false,
       "required": [
         "path",
         "prefix"
+      ]
+    },
+    "DocumentProfile": {
+      "description": "Authoring and validation profile for a document.\n\nProfiles configure default `allowed_kinds`, per-document verification\ncoverage (`require_verification_for`), and suggested link relations without\nchanging the 10 core [`ItemKind`] variants.",
+      "oneOf": [
+        {
+          "description": "Softer, directional vision and strategy authoring style.",
+          "type": "string",
+          "const": "vision"
+        },
+        {
+          "description": "Crisp, testable EARS requirements and verification specification style.",
+          "type": "string",
+          "const": "requirements"
+        },
+        {
+          "description": "System design, decisions, constraints, and architectural invariants.",
+          "type": "string",
+          "const": "architecture"
+        },
+        {
+          "description": "Unrestricted custom profile inheriting workspace defaults verbatim.",
+          "type": "string",
+          "const": "custom"
+        }
       ]
     },
     "ExtensionConfig": {

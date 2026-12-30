@@ -78,6 +78,12 @@ impl From<doctree_git::GitError> for CliError {
     }
 }
 
+impl From<doctree_ingest::IngestError> for CliError {
+    fn from(err: doctree_ingest::IngestError) -> Self {
+        Self::usage(err.to_string())
+    }
+}
+
 impl From<doctree_store::StoreError> for CliError {
     fn from(err: doctree_store::StoreError) -> Self {
         Self::usage(err.to_string())

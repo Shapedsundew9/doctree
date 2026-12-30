@@ -1,7 +1,9 @@
 //! Workspace configuration (`doctree.toml`), discovery precedence, and `doc.toml` inheritance.
 
 use std::collections::BTreeMap;
+use std::fmt;
 use std::path::{Path, PathBuf};
+use std::str::FromStr;
 
 use schemars::JsonSchema;
 use serde::{Deserialize, Serialize};
@@ -206,7 +208,26 @@ impl WorkspaceConfig {
             .unwrap_or(&entry.prefix);
         validate_prefix(prefix)?;
 
-        let allowed_kinds = doc_override.and_then(|d| d.allowed_kinds.clone());
+        let profile = doc_override.and_then(|d| d.profile).or(entry.profile);
+        let profile_defaults = profile
+            .filter(|p| *p != DocumentProfile::Custom)
+            .map(DocumentProfile::defaults);
+
+        let allowed_kinds = doc_override
+            .and_then(|d| d.allowed_kinds.clone())
+            .or_else(|| {
+                profile_defaults
+                    .as_ref()
+                    .and_then(|d| d.allowed_kinds.clone())
+            });
+        let require_verification_for = doc_override
+            .and_then(|d| d.require_verification_for.clone())
+            .or_else(|| {
+                profile_defaults
+                    .as_ref()
+                    .and_then(|d| d.require_verification_for.clone())
+            })
+            .unwrap_or_else(|| self.validation.require_verification_for.clone());
         let required_links = doc_override
             .and_then(|d| d.required_links.clone())
             .unwrap_or_default();
@@ -228,7 +249,9 @@ impl WorkspaceConfig {
             slug: slug.to_owned(),
             path: entry.path.clone(),
             prefix: prefix.to_owned(),
+            profile,
             allowed_kinds,
+            require_verification_for,
             required_links,
             render,
         })
@@ -408,6 +431,223 @@ pub enum UnicodeNormalization {
     Nfkc,
 }
 
+/// Authoring and validation profile for a document.
+///
+/// Profiles configure default `allowed_kinds`, per-document verification
+/// coverage (`require_verification_for`), and suggested link relations without
+/// changing the 10 core [`ItemKind`] variants.
+#[derive(
+    Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash, Serialize, Deserialize, JsonSchema,
+)]
+#[serde(rename_all = "snake_case")]
+pub enum DocumentProfile {
+    /// Softer, directional vision and strategy authoring style.
+    Vision,
+    /// Crisp, testable EARS requirements and verification specification style.
+    Requirements,
+    /// System design, decisions, constraints, and architectural invariants.
+    Architecture,
+    /// Unrestricted custom profile inheriting workspace defaults verbatim.
+    Custom,
+}
+
+/// Default authoring, validation, and link-relation guidance for a [`DocumentProfile`].
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct ProfileDefaults {
+    /// Short human-readable summary of the profile's authoring style.
+    pub description: &'static str,
+    /// Default allowed item kinds (`None` means unrestricted).
+    pub allowed_kinds: Option<Vec<ItemKind>>,
+    /// Default item kinds requiring verification links (`None` means inherit workspace defaults).
+    pub require_verification_for: Option<Vec<ItemKind>>,
+    /// Suggested link relations keyed by relation name.
+    pub suggested_relations: BTreeMap<String, LinkRelationRule>,
+}
+
+fn build_suggested_relations(
+    include_verification: bool,
+    include_traceability: bool,
+) -> BTreeMap<String, LinkRelationRule> {
+    let mut relations = BTreeMap::new();
+    if include_traceability {
+        relations.insert(
+            "refines".to_owned(),
+            LinkRelationRule {
+                inverse: Some("refined_by".to_owned()),
+                acyclic: true,
+                propagate_suspect: true,
+                allowed_from: Vec::new(),
+                allowed_to: Vec::new(),
+            },
+        );
+        relations.insert(
+            "refined_by".to_owned(),
+            LinkRelationRule {
+                inverse: Some("refines".to_owned()),
+                acyclic: true,
+                propagate_suspect: true,
+                allowed_from: Vec::new(),
+                allowed_to: Vec::new(),
+            },
+        );
+        relations.insert(
+            "derives_from".to_owned(),
+            LinkRelationRule {
+                inverse: Some("derived_by".to_owned()),
+                acyclic: true,
+                propagate_suspect: true,
+                allowed_from: Vec::new(),
+                allowed_to: Vec::new(),
+            },
+        );
+        relations.insert(
+            "derived_by".to_owned(),
+            LinkRelationRule {
+                inverse: Some("derives_from".to_owned()),
+                acyclic: true,
+                propagate_suspect: true,
+                allowed_from: Vec::new(),
+                allowed_to: Vec::new(),
+            },
+        );
+        relations.insert(
+            "justified_by".to_owned(),
+            LinkRelationRule {
+                inverse: Some("justifies".to_owned()),
+                acyclic: true,
+                propagate_suspect: true,
+                allowed_from: Vec::new(),
+                allowed_to: Vec::new(),
+            },
+        );
+        relations.insert(
+            "justifies".to_owned(),
+            LinkRelationRule {
+                inverse: Some("justified_by".to_owned()),
+                acyclic: true,
+                propagate_suspect: true,
+                allowed_from: Vec::new(),
+                allowed_to: Vec::new(),
+            },
+        );
+    }
+    if include_verification {
+        relations.insert(
+            "verified_by".to_owned(),
+            LinkRelationRule {
+                inverse: Some("verifies".to_owned()),
+                acyclic: false,
+                propagate_suspect: true,
+                allowed_from: vec![ItemKind::Invariant, ItemKind::Requirement],
+                allowed_to: vec![ItemKind::Verification],
+            },
+        );
+        relations.insert(
+            "verifies".to_owned(),
+            LinkRelationRule {
+                inverse: Some("verified_by".to_owned()),
+                acyclic: false,
+                propagate_suspect: true,
+                allowed_from: vec![ItemKind::Verification],
+                allowed_to: vec![ItemKind::Invariant, ItemKind::Requirement],
+            },
+        );
+    }
+    relations
+}
+
+impl DocumentProfile {
+    /// Canonical lowercase string form used in TOML, JSON, CLI, and MCP.
+    #[must_use]
+    pub const fn as_str(self) -> &'static str {
+        match self {
+            Self::Vision => "vision",
+            Self::Requirements => "requirements",
+            Self::Architecture => "architecture",
+            Self::Custom => "custom",
+        }
+    }
+
+    /// Returns the default authoring, validation, and link-relation settings for this profile.
+    #[must_use]
+    pub fn defaults(self) -> ProfileDefaults {
+        match self {
+            Self::Vision => ProfileDefaults {
+                description: "Softer, directional vision and strategy authoring style",
+                allowed_kinds: Some(vec![
+                    ItemKind::Problem,
+                    ItemKind::Goal,
+                    ItemKind::Principle,
+                    ItemKind::Constraint,
+                    ItemKind::Rationale,
+                    ItemKind::Decision,
+                    ItemKind::Note,
+                ]),
+                require_verification_for: Some(Vec::new()),
+                suggested_relations: build_suggested_relations(false, true),
+            },
+            Self::Requirements => ProfileDefaults {
+                description: "Crisp, testable EARS requirements and verification specification style",
+                allowed_kinds: Some(vec![
+                    ItemKind::Requirement,
+                    ItemKind::Invariant,
+                    ItemKind::Constraint,
+                    ItemKind::Verification,
+                    ItemKind::Rationale,
+                    ItemKind::Note,
+                ]),
+                require_verification_for: Some(vec![ItemKind::Invariant, ItemKind::Requirement]),
+                suggested_relations: build_suggested_relations(true, true),
+            },
+            Self::Architecture => ProfileDefaults {
+                description: "System design, decisions, constraints, and architectural invariants",
+                allowed_kinds: Some(vec![
+                    ItemKind::Problem,
+                    ItemKind::Goal,
+                    ItemKind::Principle,
+                    ItemKind::Invariant,
+                    ItemKind::Requirement,
+                    ItemKind::Constraint,
+                    ItemKind::Rationale,
+                    ItemKind::Decision,
+                    ItemKind::Verification,
+                    ItemKind::Note,
+                ]),
+                require_verification_for: Some(vec![ItemKind::Invariant]),
+                suggested_relations: build_suggested_relations(true, true),
+            },
+            Self::Custom => ProfileDefaults {
+                description: "Unrestricted custom profile inheriting workspace defaults verbatim",
+                allowed_kinds: None,
+                require_verification_for: None,
+                suggested_relations: BTreeMap::new(),
+            },
+        }
+    }
+}
+
+impl fmt::Display for DocumentProfile {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        f.write_str(self.as_str())
+    }
+}
+
+impl FromStr for DocumentProfile {
+    type Err = String;
+
+    fn from_str(s: &str) -> Result<Self, Self::Err> {
+        match s {
+            "vision" => Ok(Self::Vision),
+            "requirements" => Ok(Self::Requirements),
+            "architecture" => Ok(Self::Architecture),
+            "custom" => Ok(Self::Custom),
+            other => Err(format!(
+                "unknown document profile '{other}' (expected one of: vision, requirements, architecture, custom)"
+            )),
+        }
+    }
+}
+
 /// Entry under `[documents.<slug>]`.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
 #[serde(deny_unknown_fields)]
@@ -416,6 +656,9 @@ pub struct DocumentEntry {
     pub path: String,
     /// Permanent neutral ID prefix matching `^[A-Z][A-Z0-9]{1,5}$`.
     pub prefix: String,
+    /// Optional document authoring and validation profile.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub profile: Option<DocumentProfile>,
 }
 
 /// `[links]` relation registry.
@@ -652,12 +895,18 @@ pub struct WorkspaceSource {
 #[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
 #[serde(deny_unknown_fields)]
 pub struct DocConfig {
+    /// Optional override for the document's authoring and validation profile.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub profile: Option<DocumentProfile>,
     /// Optional override for the document's ID prefix.
     #[serde(default)]
     pub prefix: Option<String>,
     /// Optional allow-list of item kinds permitted in this document.
     #[serde(default)]
     pub allowed_kinds: Option<Vec<ItemKind>>,
+    /// Optional override for item kinds requiring verification links in this document.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub require_verification_for: Option<Vec<ItemKind>>,
     /// Optional per-kind required link relation names.
     #[serde(default)]
     pub required_links: Option<BTreeMap<ItemKind, Vec<String>>>,
@@ -723,8 +972,12 @@ pub struct EffectiveDocConfig {
     pub path: String,
     /// Effective ID prefix (validated).
     pub prefix: String,
+    /// Effective document profile (`None` when neither `doctree.toml` nor `doc.toml` sets one).
+    pub profile: Option<DocumentProfile>,
     /// Optional allow-list of item kinds (`None` means unrestricted).
     pub allowed_kinds: Option<Vec<ItemKind>>,
+    /// Effective item kinds requiring verification links in this document.
+    pub require_verification_for: Vec<ItemKind>,
     /// Required link relation names keyed by source item kind.
     pub required_links: BTreeMap<ItemKind, Vec<String>>,
     /// Effective render configuration with document overrides applied.

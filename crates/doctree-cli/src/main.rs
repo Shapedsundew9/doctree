@@ -10,8 +10,8 @@ use std::process::ExitCode;
 use clap::{Parser, Subcommand};
 
 use commands::{
-    approve_link, check_ratification, coverage, diff, fmt, gc_cache, index, init, migrate, new,
-    ratify, render, schema, search, suspect, validate,
+    approve_link, check_ratification, coverage, diff, doc, fmt, gc_cache, index, ingest, init,
+    migrate, new, ratify, render, schema, search, suspect, validate,
 };
 use util::{CliError, GlobalOpts};
 
@@ -66,6 +66,18 @@ enum Command {
     Schema {
         #[command(subcommand)]
         command: SchemaCommand,
+    },
+
+    /// Manage documents in an existing workspace.
+    Doc {
+        #[command(subcommand)]
+        command: DocCommand,
+    },
+
+    /// Mechanically preprocess external HTML or Markdown documents for ingestion.
+    Ingest {
+        #[command(subcommand)]
+        command: IngestCommand,
     },
 
     /// Mint a unique Crockford Base32 ID and create a new atomic item file.
@@ -271,6 +283,56 @@ enum SchemaCommand {
     },
 }
 
+#[derive(Debug, Subcommand)]
+enum DocCommand {
+    /// Scaffold a new document inside an existing workspace.
+    New {
+        /// Unique lowercase document slug.
+        slug: String,
+
+        /// Permanent neutral ID prefix (`^[A-Z][A-Z0-9]{1,5}$`).
+        #[arg(long)]
+        prefix: String,
+
+        /// Optional human-readable document title (defaults to title-cased slug).
+        #[arg(long)]
+        title: Option<String>,
+
+        /// Optional authoring and validation profile (`vision`, `requirements`, `architecture`, `custom`).
+        #[arg(long)]
+        profile: Option<String>,
+
+        /// Optional workspace-relative document directory (defaults to `docs/<slug>`).
+        #[arg(long)]
+        path: Option<String>,
+    },
+}
+
+#[derive(Debug, Subcommand)]
+enum IngestCommand {
+    /// Extract structured sections, tables, code blocks, and diagrams from an HTML or Markdown file.
+    Extract {
+        /// Path to the HTML or Markdown source file.
+        file: PathBuf,
+
+        /// Input format override (`auto`, `html`, `markdown`).
+        #[arg(long, default_value = "auto")]
+        format: String,
+
+        /// Extract only a single section by `section_id`.
+        #[arg(long)]
+        section: Option<String>,
+
+        /// Print only the section table of contents and byte-reduction statistics.
+        #[arg(long)]
+        toc: bool,
+
+        /// Write extracted output to a file instead of stdout.
+        #[arg(long, value_name = "PATH")]
+        out: Option<PathBuf>,
+    },
+}
+
 fn dispatch(cli: Cli) -> Result<(), CliError> {
     let global = GlobalOpts {
         config: cli.config,
@@ -385,6 +447,44 @@ fn dispatch_governance(global: &GlobalOpts, command: Command) -> Result<(), CliE
         Command::Migrate { to, dry_run } => {
             migrate::run(global, &migrate::MigrateArgs { to, dry_run })
         }
+        Command::Doc {
+            command:
+                DocCommand::New {
+                    slug,
+                    prefix,
+                    title,
+                    profile,
+                    path,
+                },
+        } => doc::run_new(
+            global,
+            &doc::DocNewArgs {
+                slug,
+                prefix,
+                title,
+                profile,
+                path,
+            },
+        ),
+        Command::Ingest {
+            command:
+                IngestCommand::Extract {
+                    file,
+                    format,
+                    section,
+                    toc,
+                    out,
+                },
+        } => ingest::run_extract(
+            global,
+            &ingest::ExtractArgs {
+                file,
+                format,
+                section,
+                toc,
+                out,
+            },
+        ),
         other => dispatch_read_model(global, other),
     }
 }

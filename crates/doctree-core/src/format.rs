@@ -448,7 +448,7 @@ fn format_string_array(values: &[String]) -> String {
     format!("[{}]", encoded.join(", "))
 }
 
-fn format_key(key: &str) -> String {
+pub(crate) fn format_key(key: &str) -> String {
     if !key.is_empty()
         && key
             .bytes()
@@ -469,7 +469,7 @@ fn format_text_string(value: &str) -> String {
     }
 }
 
-fn format_basic_string(value: &str) -> String {
+pub(crate) fn format_basic_string(value: &str) -> String {
     let mut out = String::with_capacity(value.len() + 2);
     out.push('"');
     for ch in value.chars() {

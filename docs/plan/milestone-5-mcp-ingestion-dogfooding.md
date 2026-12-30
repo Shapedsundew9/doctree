@@ -102,13 +102,13 @@ flowchart TD
      - Enforce a sane raw input ceiling (e.g., 16 MiB) so pathological files cannot OOM the server.
   2. **Tool 1 — `prepare_source_document` (`path`, `format?`):**
      - Always registered (read-only surface, `read_only_hint = true`, `idempotent_hint = true`).
-     - Calls `doctree_ingest::extract_file(&resolved_path, format)`.
-     - Returns `{ source_path, format, title, source_hash, stats, sections: [{ section_id, heading, level, excerpt_locator, approx_bytes, table_count, code_block_count, diagram_count, image_count }] }` wrapped in `untrusted_data_notice` and bounded by `mcp.max_response_bytes`.
+     - Calls `doctree_ingest::extract_file(path: &Path, format: SourceFormat)` (with `SourceFormat::Auto | Html | Markdown`, returning `Result<ExtractedDocument, IngestError>`).
+     - Returns `{ source_path, format, title, source_hash, stats, sections: doc.section_summaries() }` (each `SectionSummary` carries `{ section_id, heading, level, excerpt_locator, approx_bytes, table_count, code_block_count, diagram_count, image_count }`; note `ExtractedBlock` serializes with `#[serde(tag = "type", rename_all = "snake_case")]`) wrapped in `untrusted_data_notice` and bounded by `mcp.max_response_bytes`.
   3. **Tool 2 — `read_source_section` (`path`, `section_id`, `offset?`, `max_bytes?`):**
      - Always registered (read-only surface).
+     - Looks up `section` via `doc.find_section(&section_id)` (returning `McpServerError::NotFound` with available `section_id`s hint if missing).
      - Computes effective budget `min(max_bytes.unwrap_or(self.max_response_bytes()), self.max_response_bytes())`, reserving room for JSON envelope framing so the final MCP response never exceeds `max_response_bytes`.
-     - Calls `doctree_ingest::slice_section` and returns `{ source_path, source_hash, section_id, heading, excerpt_locator, offset, next_offset, total_bytes, truncated, content_markdown, diagrams, tables_count, code_blocks_count }` wrapped in `untrusted_data_notice`.
-     - Returns `McpServerError::NotFound` with available `section_id`s hint if `section_id` does not exist.
+     - Calls `doctree_ingest::slice_section(section: &ExtractedSection, offset: usize, max_bytes: usize) -> SectionSlice` (`{ section_id, heading, excerpt_locator, offset, next_offset, total_bytes, truncated, content_markdown }`) and composes the response with `source_path` / `source_hash` from `ExtractedDocument`, `diagrams` (filtering `ExtractedBlock::Diagram(DiagramBlock)`) plus `table_count` / `code_block_count` from `ExtractedSection`, wrapped in `untrusted_data_notice`.
 - **Verification & Proof Criteria:**
   - Tests prove path traversal (`../Cargo.toml`, `/etc/passwd`, symlinks pointing outside workspace, `.git/config`) are all rejected with `InvalidInput`.
   - Tests prove `prepare_source_document` and `read_source_section` work in **both** `--read-only` and read-write modes against `docs/git_backed_requirements_structured_document_architecture_specification.html`.
@@ -134,9 +134,9 @@ flowchart TD
      - Add optional `status: Option<AgentItemStatus>` where `AgentItemStatus` is strictly `{ Draft, Proposed }` (defaults to `Proposed`). Never permit `Active`, `Deprecated`, `Split`, `Merged`, or `Retired` via creation!
      - Recompute `review.normative_hash` including `normative_notes` (already supported by `compute_normative_hash`) and keep `reviewed_hash`, `ratified_by`, `ratified_at` strictly `None`.
   2. **Add `propose_document` (`ProposeDocumentParams`):**
-     - Parameters: `session_id`, `slug`, `prefix`, `title`, `profile: Option<DocumentProfile>`, `path: Option<String>`, `base_sha: Option<String>`, `dry_run: Option<bool>`.
+     - Parameters: `session_id`, `slug`, `prefix`, `title`, `profile: Option<DocumentProfile>` (`doctree_core::DocumentProfile`: `Vision | Requirements | Architecture | Custom`), `path: Option<String>`, `base_sha: Option<String>`, `dry_run: Option<bool>`.
      - Gated by `self.ensure_writable()?` and executed strictly inside the agent worktree via `WorktreeManager`.
-     - Calls the shared `doctree_core::scaffold` helper (from WP-4.4) to add `[documents.<slug>]`, add profile-suggested link relations only when missing, write `<path>/doc.toml` and `<path>/outline.toml`, and ensure zero changes to `[mcp]`, `[validation]`, or existing documents.
+     - Calls `doctree_core::scaffold::plan_document_scaffold(raw_config_toml: &str, request: &NewDocumentRequest) -> Result<DocumentScaffoldPlan, DoctreeError>` (re-exported at `doctree_core::*`) with `NewDocumentRequest { slug, prefix, title, profile, path }`, writing `plan.updated_config_toml` (adds `[documents.<slug>]` and missing profile-suggested link relations only), `plan.doc_toml` at `plan.doc_toml_path`, `plan.outline_toml` at `plan.outline_toml_path`, and creating `plan.items_dir_path`, with zero changes to `[mcp]`, `[validation]`, or existing documents.
      - Runs full pre-commit validation (`strict: true, check_coverage: false`) + canonical formatting + temp DB build + render check before committing with trailer `Doctree-Agent-Session: <session_id>`.
   3. **Add `propose_batch` (`ProposeBatchParams`):**
      - Parameters:
@@ -243,7 +243,7 @@ flowchart TD
      - Spawn `doctree-mcp --root <repo>` over stdio JSON-RPC and execute:
        1. `initialize` → verify `tools`, `prompts`, `resources` capabilities + `instructions`.
        2. `resources/read("doctree://workspace/overview")` & `prompts/get("ingest_document", ...)`.
-       3. `prepare_source_document("docs/git_backed_requirements_structured_document_architecture_specification.html")` → verify `source_hash`, `reduction_pct >= 50`, 10 numbered sections, 3 SVG diagrams.
+       3. `prepare_source_document("docs/git_backed_requirements_structured_document_architecture_specification.html")` → verify `source_hash` (`sha256:90ba22cd6ba156db683c945cfaae561a3af60aee50fc55a0ee217730f19385ec`), `reduction_pct >= 50` (M4 baseline: `70.24%`), `35` total sections including all `10` numbered `h2` sections (`01`–`10`), `8` tables, `12` code blocks, and `3` SVG diagrams.
        4. `read_source_section` on at least 2 sections (including a section with an inline SVG diagram and tables) → verify bounded response and `excerpt_locator`s.
        5. `propose_document` (`slug = "architecture"`, `prefix = "ARCH"`, `profile = "architecture"`, `path = "spec/architecture"`).
        6. `propose_batch` creating outline sections + multiple atomic items (covering `problem`, `principle`, `invariant`, `decision`, `requirement`, `verification`, and a `note` containing a fenced Mermaid diagram distilled from an SVG) with `[[provenance]]` (`source_type = "legacy_html"`, `source_hash`, `excerpt_locator`) and `temp_id` cross-links (`justified_by`, `verified_by`).

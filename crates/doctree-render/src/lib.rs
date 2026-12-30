@@ -13,7 +13,7 @@ use std::path::Path;
 use doctree_core::{LoadedDocument, LoadedWorkspace, RenderTarget};
 use minijinja::syntax::SyntaxConfig;
 use minijinja::value::Serde;
-use minijinja::{AutoEscape, Environment, UndefinedBehavior};
+use minijinja::{AutoEscape, Environment, UndefinedBehavior, Value};
 use thiserror::Error;
 
 pub use context::{
@@ -191,6 +191,8 @@ fn render_with_target(
     env.set_syntax(syntax);
     env.add_filter("md_cell", filter_md_cell);
     env.add_filter("md_inline", filter_md_inline);
+    env.add_filter("md_block", filter_md_block);
+    env.add_filter("html_rich", filter_html_rich);
 
     for (name, source) in &templates {
         env.add_template_owned(name.clone(), source.clone())
@@ -304,6 +306,277 @@ fn filter_md_cell(value: &str) -> String {
 
 fn filter_md_inline(value: &str) -> String {
     collapse_whitespace_lines(value)
+}
+
+#[derive(Debug, PartialEq, Eq)]
+enum RichSegment {
+    Prose(String),
+    Fence {
+        fence_char: char,
+        fence_len: usize,
+        info: String,
+        code: String,
+    },
+}
+
+fn parse_opening_fence(line: &str) -> Option<(char, usize, &str)> {
+    let leading_spaces = line.bytes().take_while(|b| *b == b' ').count();
+    if leading_spaces > 3 {
+        return None;
+    }
+    let rest = &line[leading_spaces..];
+    let first = rest.chars().next()?;
+    if first != '`' && first != '~' {
+        return None;
+    }
+    let fence_len = rest.chars().take_while(|c| *c == first).count();
+    if fence_len < 3 {
+        return None;
+    }
+    let info = rest[fence_len..].trim();
+    if first == '`' && info.contains('`') {
+        return None;
+    }
+    Some((first, fence_len, info))
+}
+
+fn is_closing_fence(line: &str, fence_char: char, min_len: usize) -> bool {
+    let leading_spaces = line.bytes().take_while(|b| *b == b' ').count();
+    if leading_spaces > 3 {
+        return false;
+    }
+    let rest = &line[leading_spaces..];
+    let count = rest.chars().take_while(|c| *c == fence_char).count();
+    count >= min_len && rest[count..].trim_matches([' ', '\t']).is_empty()
+}
+
+fn parse_rich_segments(value: &str) -> Vec<RichSegment> {
+    let lf = value.replace("\r\n", "\n").replace('\r', "\n");
+    let mut segments = Vec::new();
+    let mut prose_lines: Vec<&str> = Vec::new();
+    let mut lines = lf.lines();
+
+    while let Some(line) = lines.next() {
+        if let Some((fence_char, fence_len, info)) = parse_opening_fence(line) {
+            if !prose_lines.is_empty() {
+                segments.push(RichSegment::Prose(prose_lines.join("\n")));
+                prose_lines.clear();
+            }
+            let mut code_lines = Vec::new();
+            for code_line in lines.by_ref() {
+                if is_closing_fence(code_line, fence_char, fence_len) {
+                    break;
+                }
+                code_lines.push(code_line);
+            }
+            segments.push(RichSegment::Fence {
+                fence_char,
+                fence_len,
+                info: info.to_owned(),
+                code: code_lines.join("\n"),
+            });
+        } else {
+            prose_lines.push(line);
+        }
+    }
+
+    if !prose_lines.is_empty() {
+        segments.push(RichSegment::Prose(prose_lines.join("\n")));
+    }
+
+    segments
+}
+
+fn split_paragraphs(prose: &str) -> Vec<Vec<&str>> {
+    let mut paragraphs = Vec::new();
+    let mut current: Vec<&str> = Vec::new();
+
+    for line in prose.lines() {
+        if line.trim().is_empty() {
+            if !current.is_empty() {
+                paragraphs.push(std::mem::take(&mut current));
+            }
+        } else {
+            current.push(line);
+        }
+    }
+    if !current.is_empty() {
+        paragraphs.push(current);
+    }
+
+    paragraphs
+}
+
+fn is_simple_single_paragraph(segments: &[RichSegment]) -> bool {
+    match segments {
+        [] => true,
+        [RichSegment::Prose(text)] => split_paragraphs(text).len() <= 1,
+        _ => false,
+    }
+}
+
+/// Renders prose and fenced code/Mermaid blocks cleanly inside Markdown list items.
+///
+/// Single-paragraph text with no fenced code blocks collapses identically to
+/// `md_inline` so existing fixtures stay byte-identical. Multi-paragraph text or
+/// fenced code blocks preserve line breaks with deterministic indentation
+/// (defaulting to 2 spaces for top-level list items).
+fn filter_md_block(value: &str, indent: Option<usize>) -> String {
+    let segments = parse_rich_segments(value);
+    if is_simple_single_paragraph(&segments) {
+        return collapse_whitespace_lines(value);
+    }
+
+    let pad = " ".repeat(indent.unwrap_or(2));
+    let mut chunks: Vec<String> = Vec::new();
+    let mut starts_with_block = false;
+
+    for segment in segments {
+        match segment {
+            RichSegment::Prose(text) => {
+                for para in split_paragraphs(&text) {
+                    let is_first = chunks.is_empty();
+                    let rendered = para
+                        .iter()
+                        .enumerate()
+                        .map(|(idx, line)| {
+                            let trimmed = line.trim_end_matches([' ', '\t']);
+                            if is_first && idx == 0 {
+                                trimmed.trim_start().to_owned()
+                            } else {
+                                format!("{pad}{}", trimmed.trim_start())
+                            }
+                        })
+                        .collect::<Vec<_>>()
+                        .join("\n");
+                    chunks.push(rendered);
+                }
+            }
+            RichSegment::Fence {
+                fence_char,
+                fence_len,
+                info,
+                code,
+            } => {
+                if chunks.is_empty() {
+                    starts_with_block = true;
+                }
+                let fence = std::iter::repeat_n(fence_char, fence_len).collect::<String>();
+                let mut lines = Vec::new();
+                if info.is_empty() {
+                    lines.push(format!("{pad}{fence}"));
+                } else {
+                    lines.push(format!("{pad}{fence}{info}"));
+                }
+                if !code.is_empty() {
+                    for code_line in code.lines() {
+                        if code_line.is_empty() {
+                            lines.push(String::new());
+                        } else {
+                            lines.push(format!("{pad}{}", code_line.trim_end_matches([' ', '\t'])));
+                        }
+                    }
+                }
+                lines.push(format!("{pad}{fence}"));
+                chunks.push(lines.join("\n"));
+            }
+        }
+    }
+
+    if chunks.is_empty() {
+        return String::new();
+    }
+
+    let joined = chunks.join("\n\n");
+    if starts_with_block {
+        format!("\n\n{joined}")
+    } else {
+        joined
+    }
+}
+
+fn escape_html(raw: &str) -> String {
+    let mut out = String::with_capacity(raw.len());
+    for ch in raw.chars() {
+        match ch {
+            '&' => out.push_str("&amp;"),
+            '<' => out.push_str("&lt;"),
+            '>' => out.push_str("&gt;"),
+            '"' => out.push_str("&quot;"),
+            '\'' => out.push_str("&#x27;"),
+            '/' => out.push_str("&#x2f;"),
+            other => out.push(other),
+        }
+    }
+    out
+}
+
+fn sanitize_code_lang(info: &str) -> Option<String> {
+    let token = info.split_whitespace().next()?;
+    let sanitized: String = token
+        .chars()
+        .filter(|c| c.is_ascii_alphanumeric() || matches!(c, '-' | '_'))
+        .map(|c| c.to_ascii_lowercase())
+        .collect();
+    if sanitized.is_empty() {
+        None
+    } else {
+        Some(sanitized)
+    }
+}
+
+/// Renders prose and fenced code/Mermaid blocks as offline, deterministic, XSS-safe HTML.
+///
+/// Every non-tag character of prose and fenced block contents is strictly
+/// HTML-escaped before constructing the safe markup string.
+fn filter_html_rich(value: &str) -> Value {
+    let segments = parse_rich_segments(value);
+    if is_simple_single_paragraph(&segments) {
+        let lf = value.replace("\r\n", "\n").replace('\r', "\n");
+        let trimmed = lf.trim_matches('\n');
+        return Value::from_safe_string(escape_html(trimmed));
+    }
+
+    let mut html = String::new();
+    for segment in segments {
+        match segment {
+            RichSegment::Prose(text) => {
+                for para in split_paragraphs(&text) {
+                    let body = para
+                        .iter()
+                        .map(|line| escape_html(line.trim_end_matches([' ', '\t'])))
+                        .collect::<Vec<_>>()
+                        .join("\n");
+                    html.push_str("<p>");
+                    html.push_str(&body);
+                    html.push_str("</p>");
+                }
+            }
+            RichSegment::Fence { info, code, .. } => {
+                let lang = sanitize_code_lang(&info);
+                let escaped_code = escape_html(&code);
+                if lang.as_deref() == Some("mermaid") {
+                    html.push_str(
+                        "<figure class=\"diagram-block\" data-diagram=\"mermaid\"><figcaption>Mermaid Diagram</figcaption><pre class=\"code-block\"><code class=\"language-mermaid\">",
+                    );
+                    html.push_str(&escaped_code);
+                    html.push_str("</code></pre></figure>");
+                } else if let Some(lang) = lang {
+                    html.push_str("<pre class=\"code-block\"><code class=\"language-");
+                    html.push_str(&lang);
+                    html.push_str("\">");
+                    html.push_str(&escaped_code);
+                    html.push_str("</code></pre>");
+                } else {
+                    html.push_str("<pre class=\"code-block\"><code>");
+                    html.push_str(&escaped_code);
+                    html.push_str("</code></pre>");
+                }
+            }
+        }
+    }
+
+    Value::from_safe_string(html)
 }
 
 fn collapse_whitespace_lines(value: &str) -> String {

@@ -109,7 +109,46 @@
     .item-header { display: flex; flex-wrap: wrap; align-items: center; gap: 0.45rem; margin-bottom: 0.4rem; }
     .item-title { font-size: 1.02rem; }
     .item-statement { margin: 0.25rem 0 0.5rem; white-space: pre-wrap; }
+    .item-statement p, .item-meta p { margin: 0.35rem 0; white-space: pre-wrap; }
+    .item-statement p:first-child, .item-meta p:first-child { margin-top: 0; }
+    .item-statement p:last-child, .item-meta p:last-child { margin-bottom: 0; }
     .item-meta { margin: 0.3rem 0; font-size: 0.9rem; color: var(--muted); }
+    .code-block {
+      margin: 0.6rem 0;
+      padding: 0.75rem 0.9rem;
+      background: var(--code-bg);
+      border: 1px solid var(--border);
+      border-radius: 0.375rem;
+      overflow-x: auto;
+      white-space: pre;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      font-size: 0.86rem;
+      line-height: 1.5;
+      color: var(--text);
+    }
+    .code-block code {
+      background: transparent;
+      padding: 0;
+      border-radius: 0;
+      font-size: inherit;
+    }
+    .diagram-block {
+      margin: 0.75rem 0;
+      padding: 0.75rem 0.9rem;
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 0.5rem;
+      white-space: normal;
+    }
+    .diagram-block figcaption {
+      font-size: 0.78rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      color: var(--muted);
+      margin-bottom: 0.45rem;
+    }
+    .diagram-block .code-block { margin: 0; }
     .badge {
       display: inline-block;
       font-size: 0.72rem;
@@ -219,10 +258,10 @@
           <span class="badge badge-kind">problem</span>
           <strong class="item-title">Train Once, Freeze Forever</strong>
         </header>
-        <p class="item-statement">A model is optimized offline over a static dataset, then deployed as a fixed,
+        <div class="item-statement">A model is optimized offline over a static dataset, then deployed as a fixed,
 immutable function. Continuous adaptation in a changing world requires
 retraining or fine-tuning, both of which induce catastrophic forgetting of
-prior competencies.</p>
+prior competencies.</div>
 <p class="item-meta"><strong>Rationale:</strong> Captures the core structural rigidity of offline monolithic tensor optimization.</p>        <p class="item-meta">
           <strong>Tags:</strong>
 <span class="tag">catastrophic-forgetting</span> <span class="tag">continual-learning</span> <span class="tag">offline-training</span>        </p>
@@ -240,9 +279,9 @@ prior competencies.</p>
           <span class="badge badge-kind">principle</span>
           <strong class="item-title">Finite-Hardware Sustainability</strong>
         </header>
-        <p class="item-statement">Intelligence systems deployed into the real world must operate indefinitely on
+        <div class="item-statement">Intelligence systems deployed into the real world must operate indefinitely on
 finite, commodity hardware rather than assuming unbounded memory or compute
-growth over their lifetime.</p>
+growth over their lifetime.</div>
 <p class="item-meta"><strong>Rationale:</strong> Provides the architectural justification for bounded resource homeostasis.</p>        <p class="item-meta">
           <strong>Tags:</strong>
 <span class="tag">efficiency</span> <span class="tag">finite-hardware</span> <span class="tag">homeostasis</span>        </p>
@@ -260,9 +299,9 @@ growth over their lifetime.</p>
           <span class="badge badge-kind">invariant</span>
           <strong class="item-title">Bounded Resource Homeostasis</strong>
         </header>
-        <p class="item-statement">The core must operate indefinitely within a fixed memory and compute envelope—
+        <div class="item-statement">The core must operate indefinitely within a fixed memory and compute envelope—
 dynamically allocating capacity to absorb novel complexity while consolidating,
-compressing, or pruning redundant structure.</p>
+compressing, or pruning redundant structure.</div>
 <p class="item-meta"><strong>Rationale:</strong> Unbounded growth on finite hardware guarantees failure.</p>        <p class="item-meta">
           <strong>Links:</strong>
 <span class="link-chip"><code>justified_by</code> → <a href="#PV-5M8P2R6C"><code>PV-5M8P2R6C</code></a></span> <span class="link-chip"><code>verified_by</code> → <a href="#PV-9R4T6W1N"><code>PV-9R4T6W1N</code></a></span>        </p>
@@ -283,10 +322,10 @@ compressing, or pruning redundant structure.</p>
           <span class="badge badge-kind">verification</span>
           <strong class="item-title">Homeostatic Indefinite Stability</strong>
         </header>
-        <p class="item-statement">Under prolonged, open-ended operation within a fixed memory and compute budget,
+        <div class="item-statement">Under prolonged, open-ended operation within a fixed memory and compute budget,
 the core dynamically allocates capacity for new complexity and consolidates or
 prunes unused structure—never diverging, saturating into rigidity, or exhausting
-hardware resources.</p>
+hardware resources.</div>
         <p class="item-meta">
           <strong>Links:</strong>
 <span class="link-chip"><code>verifies</code> → <a href="#PV-7K2M9P4X"><code>PV-7K2M9P4X</code></a></span>        </p>

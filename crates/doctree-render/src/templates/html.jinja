@@ -67,7 +67,7 @@
           {% if item.status_badge %}<span class="badge badge-{{ item.status }}">{{ item.status_badge }}</span>{% endif %}
           <strong class="item-title">{{ item.title }}</strong>
         </header>
-        <p class="item-statement">{{ item.statement }}</p>
+        <div class="item-statement">{{ item.statement | html_rich }}</div>
         {% if item.status == "deprecated" %}
         <div class="notice notice-deprecated">
           <strong>Deprecated:</strong> This item is deprecated.
@@ -75,9 +75,9 @@
           {% if item.lifecycle.retired_reason %}Reason: {{ item.lifecycle.retired_reason }}{% endif %}
         </div>
         {% endif %}
-        {% if item.normative_notes %}<p class="item-meta"><strong>Normative notes:</strong> {{ item.normative_notes }}</p>{% endif %}
+        {% if item.normative_notes %}<div class="item-meta"><strong>Normative notes:</strong> {{ item.normative_notes | html_rich }}</div>{% endif %}
         {% if item.rationale %}<p class="item-meta"><strong>Rationale:</strong> {{ item.rationale }}</p>{% endif %}
-        {% if item.notes %}<p class="item-meta"><strong>Notes:</strong> {{ item.notes }}</p>{% endif %}
+        {% if item.notes %}<div class="item-meta"><strong>Notes:</strong> {{ item.notes | html_rich }}</div>{% endif %}
         {% if item.links %}
         <p class="item-meta">
           <strong>Links:</strong>
@@ -209,7 +209,46 @@
     .item-header { display: flex; flex-wrap: wrap; align-items: center; gap: 0.45rem; margin-bottom: 0.4rem; }
     .item-title { font-size: 1.02rem; }
     .item-statement { margin: 0.25rem 0 0.5rem; white-space: pre-wrap; }
+    .item-statement p, .item-meta p { margin: 0.35rem 0; white-space: pre-wrap; }
+    .item-statement p:first-child, .item-meta p:first-child { margin-top: 0; }
+    .item-statement p:last-child, .item-meta p:last-child { margin-bottom: 0; }
     .item-meta { margin: 0.3rem 0; font-size: 0.9rem; color: var(--muted); }
+    .code-block {
+      margin: 0.6rem 0;
+      padding: 0.75rem 0.9rem;
+      background: var(--code-bg);
+      border: 1px solid var(--border);
+      border-radius: 0.375rem;
+      overflow-x: auto;
+      white-space: pre;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      font-size: 0.86rem;
+      line-height: 1.5;
+      color: var(--text);
+    }
+    .code-block code {
+      background: transparent;
+      padding: 0;
+      border-radius: 0;
+      font-size: inherit;
+    }
+    .diagram-block {
+      margin: 0.75rem 0;
+      padding: 0.75rem 0.9rem;
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 0.5rem;
+      white-space: normal;
+    }
+    .diagram-block figcaption {
+      font-size: 0.78rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      color: var(--muted);
+      margin-bottom: 0.45rem;
+    }
+    .diagram-block .code-block { margin: 0; }
     .badge {
       display: inline-block;
       font-size: 0.72rem;

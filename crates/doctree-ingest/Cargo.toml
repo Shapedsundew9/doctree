@@ -1,0 +1,20 @@
+[package]
+name = "doctree-ingest"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+description = "Mechanical HTML, Markdown, and diagram preprocessor for doctree document ingestion."
+
+[dependencies]
+pulldown-cmark.workspace = true
+scraper.workspace = true
+serde.workspace = true
+sha2.workspace = true
+thiserror.workspace = true
+
+[dev-dependencies]
+serde_json.workspace = true
+
+[lints]
+workspace = true

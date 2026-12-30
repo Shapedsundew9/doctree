@@ -13,6 +13,7 @@ Read `.shared/ai/core/common-instructions.md`.
   - `crates/doctree-store` — backend-agnostic `StorageBackend` trait and DTOs (zero SQLite dependency).
   - `crates/doctree-store-sqlite` — transient SQLite + FTS5 read model with cycle-safe recursive CTEs and atomic rebuild swaps.
   - `crates/doctree-mcp` — stdio MCP server (`doctree-mcp`) exposing 12 read tools and 7 worktree-isolated write tools.
+  - `crates/doctree-ingest` — deterministic pure-Rust mechanical HTML, Markdown, and diagram preprocessor for document ingestion.
   - `crates/doctree-cli` — the `doctree` CLI binary entry point and integration tests under `crates/doctree-cli/tests/`.
 - Put one-off developer utilities or scripts in `scripts/`.
 - Keep build artifacts such as `target/` and transient local state (`.cache/`, `.worktrees/`) out of commits.

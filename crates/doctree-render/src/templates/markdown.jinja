@@ -19,19 +19,19 @@
 {% endif %}
 {% else %}
 {% for item in section.items %}
-- <a id="{{ item.anchor_id }}"></a>{% if item.display_num %}**{{ item.display_num }}** {% endif %}{% if item.status_badge %}[{{ item.status_badge }}] {% endif %}**{{ item.title }}** (`{{ item.id }}` · `{{ item.kind }}`): {{ item.statement | md_inline }}
+- <a id="{{ item.anchor_id }}"></a>{% if item.display_num %}**{{ item.display_num }}** {% endif %}{% if item.status_badge %}[{{ item.status_badge }}] {% endif %}**{{ item.title }}** (`{{ item.id }}` · `{{ item.kind }}`): {{ item.statement | md_block }}
 {% if item.status == "deprecated" %}
   - **Deprecation notice:** This item is deprecated.{% if item.lifecycle.superseded_by %} Superseded by: {% for ref in item.lifecycle.superseded_by %}{{ render_link_ref(ref) }}{% if not loop.last %}, {% endif %}{% endfor %}.{% endif %}{% if item.lifecycle.retired_reason %} Reason: {{ item.lifecycle.retired_reason }}{% endif %}
 
 {% endif %}
 {% if item.normative_notes %}
-  - *Normative notes:* {{ item.normative_notes | md_inline }}
+  - *Normative notes:* {{ item.normative_notes | md_block(4) }}
 {% endif %}
 {% if item.rationale %}
   - *Rationale:* {{ item.rationale | md_inline }}
 {% endif %}
 {% if item.notes %}
-  - *Notes:* {{ item.notes | md_inline }}
+  - *Notes:* {{ item.notes | md_block(4) }}
 {% endif %}
 {% if item.links %}
   - *Links:* {% for link in item.links %}`{{ link.relation }}` → {% if link.has_anchor %}[`{{ link.target }}`](#{{ link.target }}){% else %}`{{ link.target }}`{% endif %}{% if not loop.last %}; {% endif %}{% endfor %}

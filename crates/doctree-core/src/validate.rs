@@ -962,8 +962,11 @@ fn check_verification_coverage(
     items_by_id: &BTreeMap<String, &LoadedItem>,
     diagnostics: &mut Vec<Diagnostic>,
 ) {
-    let required_kinds = &workspace.config.validation.require_verification_for;
-    if required_kinds.is_empty() {
+    if workspace
+        .documents
+        .values()
+        .all(|doc| doc.config.require_verification_for.is_empty())
+    {
         return;
     }
 
@@ -999,6 +1002,10 @@ fn check_verification_coverage(
     }
 
     for doc in workspace.documents.values() {
+        let required_kinds = &doc.config.require_verification_for;
+        if required_kinds.is_empty() {
+            continue;
+        }
         for loaded in &doc.items {
             let item = &loaded.item;
             if item.status == ItemStatus::Active

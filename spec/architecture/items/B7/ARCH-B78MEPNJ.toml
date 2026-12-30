@@ -1,0 +1,26 @@
+#:schema ../../../../.doctree/schemas/core-item.v1.schema.json
+schema_version = "1.0"
+id = "ARCH-B78MEPNJ"
+doc = "architecture"
+kind = "constraint"
+status = "proposed"
+title = "Explicit Root Requirement for Headless MCP Servers"
+statement = "Headless MCP server invocations must pass an explicit --root /abs/path/to/repo argument (or DOCTREE_ROOT) so ambient $PWD never misroutes agent queries or writes."
+tags = ["config", "constraint", "mcp"]
+
+[review]
+normative_hash = "sha256:87cb8bb600ee64d723deec8666608372f625288bacc2a7436382bc41a4538c37"
+
+[authorship]
+origin_author = "agent:dogfood-arch-spec"
+source_system = "mcp"
+
+[[provenance]]
+source_type = "legacy_html"
+ref = "docs/git_backed_requirements_structured_document_architecture_specification.html"
+source_hash = "sha256:90ba22cd6ba156db683c945cfaae561a3af60aee50fc55a0ee217730f19385ec"
+excerpt_locator = "§06 Configuration & Discovery (`spec.toml`) / Deterministic Discovery Precedence"
+
+[[links]]
+relation = "derives_from"
+target = "ARCH-3VQ72A0Z"

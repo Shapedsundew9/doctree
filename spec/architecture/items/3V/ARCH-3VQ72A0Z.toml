@@ -1,0 +1,22 @@
+#:schema ../../../../.doctree/schemas/core-item.v1.schema.json
+schema_version = "1.0"
+id = "ARCH-3VQ72A0Z"
+doc = "architecture"
+kind = "requirement"
+status = "proposed"
+title = "Deterministic Workspace Discovery Precedence"
+statement = "Resolve workspace configuration in strict order: (1) explicit --config or --root CLI flag, (2) environment variable override (DOCTREE_CONFIG / DOCTREE_ROOT), and (3) upward directory walk from $PWD stopping at the first doctree.toml or filesystem root."
+tags = ["config", "requirement"]
+
+[review]
+normative_hash = "sha256:a19e40a878a5ca765e3995e2b4ffe1f88f620f4dde8023d3237e71bb7e976484"
+
+[authorship]
+origin_author = "agent:dogfood-arch-spec"
+source_system = "mcp"
+
+[[provenance]]
+source_type = "legacy_html"
+ref = "docs/git_backed_requirements_structured_document_architecture_specification.html"
+source_hash = "sha256:90ba22cd6ba156db683c945cfaae561a3af60aee50fc55a0ee217730f19385ec"
+excerpt_locator = "§06 Configuration & Discovery (`spec.toml`) / Deterministic Discovery Precedence"

@@ -1,0 +1,26 @@
+#:schema ../../../../.doctree/schemas/core-item.v1.schema.json
+schema_version = "1.0"
+id = "ARCH-0VZQE5JM"
+doc = "architecture"
+kind = "decision"
+status = "proposed"
+title = "Per-Document Local Configuration Overrides"
+statement = "Allow each document's doc.toml to override document-local defaults such as prefix, allowed_kinds, required_links, and render templates without duplicating repository-wide doctree.toml settings."
+tags = ["config", "decision"]
+
+[review]
+normative_hash = "sha256:927a434b6e654a70c55b39fc032c9c37a51500c925e1a538148c1b43fd9ad71e"
+
+[authorship]
+origin_author = "agent:dogfood-arch-spec"
+source_system = "mcp"
+
+[[provenance]]
+source_type = "legacy_html"
+ref = "docs/git_backed_requirements_structured_document_architecture_specification.html"
+source_hash = "sha256:90ba22cd6ba156db683c945cfaae561a3af60aee50fc55a0ee217730f19385ec"
+excerpt_locator = "§06 Configuration & Discovery (`spec.toml`) / Deterministic Discovery Precedence"
+
+[[links]]
+relation = "refines"
+target = "ARCH-3VQ72A0Z"

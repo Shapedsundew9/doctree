@@ -37,3 +37,10 @@ kind = "section"
 title = "Repository Folder Structure & Scaling Layout"
 number = true
 items = ["ARCH-Q4X3ZNWG", "ARCH-1EPVPXB9", "ARCH-9P75NYF7", "ARCH-1TPND84N"]
+
+[[nodes]]
+id = "sec-06-config"
+kind = "section"
+title = "Configuration & Discovery"
+number = true
+items = ["ARCH-3VQ72A0Z", "ARCH-B78MEPNJ", "ARCH-0VZQE5JM", "ARCH-SAER0G3G"]

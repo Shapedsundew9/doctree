@@ -23,4 +23,8 @@ excerpt_locator = "§04 Extensible TOML Schema Specification / Core Item Field R
 
 [[links]]
 relation = "refines"
+target = "ARCH-95VTJ4YF"
+
+[[links]]
+relation = "refines"
 target = "ARCH-V4VKQCJK"

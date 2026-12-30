@@ -1,0 +1,17 @@
+[package]
+name = "doctree-store"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+description = "Backend-agnostic storage trait and query DTOs for doctree read models."
+
+[dependencies]
+doctree-core = { path = "../doctree-core" }
+schemars.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+thiserror.workspace = true
+
+[lints]
+workspace = true

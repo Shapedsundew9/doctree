@@ -1,0 +1,22 @@
+[package]
+name = "doctree-store-sqlite"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+description = "Disposable SQLite + FTS5 read-model backend for doctree."
+
+[dependencies]
+doctree-core = { path = "../doctree-core" }
+doctree-git = { path = "../doctree-git" }
+doctree-store = { path = "../doctree-store" }
+rayon.workspace = true
+rusqlite.workspace = true
+serde_json.workspace = true
+thiserror.workspace = true
+
+[dev-dependencies]
+tempfile.workspace = true
+
+[lints]
+workspace = true

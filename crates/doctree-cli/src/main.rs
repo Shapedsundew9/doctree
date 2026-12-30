@@ -9,7 +9,7 @@ use std::process::ExitCode;
 
 use clap::{Parser, Subcommand};
 
-use commands::{fmt, init, new, render, schema, validate};
+use commands::{coverage, diff, fmt, index, init, new, render, schema, search, suspect, validate};
 use util::{CliError, GlobalOpts};
 
 #[derive(Debug, Parser)]
@@ -140,6 +140,63 @@ enum Command {
         #[arg(long, value_delimiter = ',')]
         targets: Option<Vec<String>>,
     },
+
+    /// Build or incrementally sync the disposable SQLite read model.
+    Index {
+        /// Force a full atomic rebuild of the SQLite database.
+        #[arg(long)]
+        rebuild: bool,
+
+        /// Build an ephemeral in-memory index at a Git ref without writing to disk.
+        #[arg(long = "ref", value_name = "REF")]
+        git_ref: Option<String>,
+    },
+
+    /// Compute a semantic diff between two Git refs (`<base>..<head>`).
+    Diff {
+        /// Git ref range in `<base>..<head>` syntax.
+        range: String,
+    },
+
+    /// List suspect traceability links from the SQLite read model.
+    Suspect {
+        /// Maximum number of suspect links to return.
+        #[arg(long, default_value_t = 100)]
+        limit: usize,
+
+        /// Starting offset for pagination.
+        #[arg(long, default_value_t = 0)]
+        offset: usize,
+    },
+
+    /// Report verification, orphan, suspect-link, and ratification coverage metrics.
+    Coverage,
+
+    /// Full-text search across indexed specification items.
+    Search {
+        /// Free-text search query string.
+        query: String,
+
+        /// Filter by semantic item kind.
+        #[arg(long)]
+        kind: Option<String>,
+
+        /// Filter by tag (repeatable or comma-separated; must match all).
+        #[arg(long = "tag", value_delimiter = ',')]
+        tags: Vec<String>,
+
+        /// Filter by lifecycle status.
+        #[arg(long)]
+        status: Option<String>,
+
+        /// Maximum number of hits to return.
+        #[arg(long, default_value_t = 20)]
+        limit: usize,
+
+        /// Starting offset for pagination.
+        #[arg(long, default_value_t = 0)]
+        offset: usize,
+    },
 }
 
 #[derive(Debug, Subcommand)]
@@ -234,6 +291,39 @@ fn dispatch(cli: Cli) -> Result<(), CliError> {
                 targets,
             },
         ),
+        other => dispatch_read_model(&global, other),
+    }
+}
+
+fn dispatch_read_model(global: &GlobalOpts, command: Command) -> Result<(), CliError> {
+    match command {
+        Command::Index { rebuild, git_ref } => {
+            index::run(global, &index::IndexArgs { rebuild, git_ref })
+        }
+        Command::Diff { range } => diff::run(global, &diff::DiffArgs { range }),
+        Command::Suspect { limit, offset } => {
+            suspect::run(global, suspect::SuspectArgs { limit, offset })
+        }
+        Command::Coverage => coverage::run(global),
+        Command::Search {
+            query,
+            kind,
+            tags,
+            status,
+            limit,
+            offset,
+        } => search::run(
+            global,
+            &search::SearchArgs {
+                query,
+                kind,
+                tags,
+                status,
+                limit,
+                offset,
+            },
+        ),
+        _ => unreachable!("non-read-model commands are handled in dispatch"),
     }
 }
 

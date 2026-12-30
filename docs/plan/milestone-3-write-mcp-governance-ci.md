@@ -120,7 +120,7 @@ flowchart TD
   - `crates/doctree-git/src/worktree.rs` (`WorktreeManager`, `WorktreeSession`, `SessionConfig`)
   - `crates/doctree-git/src/ratification.rs` (Git diff inspector identifying modified protected ratification fields between `<base>..HEAD` + commit trailer & branch prefix checks)
 - **Implementation Tasks:**
-  1. Implement `WorktreeManager::ensure_session(session_id, base_sha?)`:
+  1. Implement `WorktreeManager::ensure_session(session_id, base_sha?)` (using the `git` CLI per `docs/plan/README.md` §5.4 and reusing `TempGitRepo`'s sanitized `git -C` env pattern for deterministic author/committer metadata while keeping `gix` strictly read-only):
      - Sanitizes `session_id` strictly (`^[a-zA-Z0-9_-]{1,64}$`) preventing any path traversal.
      - Creates `.worktrees/agent-<session_id>/` on branch `<branch_prefix><session_id>` (default `doctree-agent/<session_id>`) via `git worktree add`.
      - Reuses an existing worktree for the same `session_id` safely, enforcing **CAS** (`base_sha` must match current worktree `HEAD` or main `HEAD` on creation, otherwise return a clear `StaleBaseSha` conflict error).
@@ -148,7 +148,7 @@ flowchart TD
 - **Target Artifacts:**
   - `crates/doctree-mcp/src/tools/write.rs`
   - `crates/doctree-mcp/src/tools/guard.rs` (`ForbiddenFieldGuard` rejecting any patch targeting `mcp.forbidden_fields` or link review sign-off fields)
-  - Updates to `crates/doctree-mcp/src/server.rs` (register write tools only when read-write mode enabled)
+  - Updates to `crates/doctree-mcp/src/server.rs` (compose `Self::read_tool_router() + Self::write_tool_router()` inside `build_tool_router(read_only)` when `!read_only`, using `#[tool_router(router = write_tool_router, vis = "pub")]` matching `read_tool_router`)
 - **Implementation Tasks:**
   1. Enforce read-only guard: when `--read-only` or `doctree.toml`'s `mcp.read_only = true` is active, write tools are **not registered** (or rejected with explicit `ReadOnlyMode` error).
   2. Implement `ForbiddenFieldGuard`: reject any edit payload attempting to set/modify `review.reviewed_hash`, `review.ratified_by`, `review.ratified_at`, or link `reviewed_by` / `reviewed_at` (always leave ratification unset on agent edits; update `review.normative_hash` automatically from computed canonical hash).
@@ -159,7 +159,7 @@ flowchart TD
      4. `remove_link` (`session_id`, `src`, `relation`, `dst`, `base_sha?`, `dry_run?`): removes edge in worktree and returns coverage impact delta.
      5. `propose_deprecate_or_split` (`session_id`, `id`, `mode` (`deprecate | split | merge | retire`), `targets?`, `reason`, `base_sha?`, `dry_run?`): transitions item to tombstone (`deprecated`, `split`, `merged`, `retired`), populates `lifecycle.*` fields, never deletes the file or reuses the ID.
      6. `propose_outline_reorder` (`session_id`, `doc`, `base_sha`, `patch`, `dry_run?`): edits `outline.toml` only, verifying item files remain completely untouched.
-     7. `validate_worktree` (`session_id`): runs full `doctree-core` validation + ephemeral temp SQLite DB indexing + deterministic `doctree-render` check inside `.worktrees/agent-<session_id>/` and returns structured diagnostics & coverage/suspect deltas.
+     7. `validate_worktree` (`session_id`): runs full `doctree_core::validate_workspace` + ephemeral indexing via `doctree_store_sqlite::build_in_memory_from_workspace` (or an isolated temp SQLite file under `.worktrees/agent-<session_id>/.cache/` — never touching main `.cache/doctree.db`) + deterministic `doctree_render` check inside `.worktrees/agent-<session_id>/` and returns structured diagnostics & coverage/suspect deltas.
   4. On every non-`dry_run` write tool: run schema validation, canonical formatting, temp DB build, and render check inside the worktree before committing; if validation fails, revert worktree changes cleanly and return structured validation diagnostics instead of creating a broken commit.
 - **Verification & Proof Criteria:**
   - Unit & integration tests verifying:
@@ -179,7 +179,7 @@ flowchart TD
 - **References:** `SPEC-REQ-ARCH-001` §3, §4, §8, §9; `docs/plan/README.md` §5.9.
 - **Inputs & Preconditions:** WP-3.1 and WP-3.2 (or shared ratification helper) complete.
 - **Target Artifacts:**
-  - `crates/doctree-cli/src/cmd/{ratify,approve_link,check_ratification,gc_cache,migrate}.rs`
+  - `crates/doctree-cli/src/commands/{ratify,approve_link,check_ratification,gc_cache,migrate}.rs`
   - `crates/doctree-core/src/migrate.rs` (idempotent schema migration framework)
 - **Implementation Tasks:**
   1. `doctree ratify <id> --signer <actor> [--date <YYYY-MM-DD>]`:
@@ -214,7 +214,7 @@ flowchart TD
   - `crates/doctree-mcp/tests/prototype_lifecycle_e2e.rs`
   - `README.md` (updated from starter template to `doctree` documentation)
 - **Implementation Tasks:**
-  1. Write `prototype_lifecycle_e2e.rs` exercising the full human + agent lifecycle on a fresh Git repository seeded from `examples/vision/`:
+  1. Write `prototype_lifecycle_e2e.rs` exercising the full human + agent lifecycle on a fresh `TempGitRepo` seeded from `examples/vision/` (including `.cache/\n.worktrees/\n` in `.gitignore` so `git status --porcelain` stays clean):
      - Step 1: Index repo, start `doctree-mcp --root <repo>` over stdio.
      - Step 2: Agent reads `PV-7K2M9P4X` (`get_item`), searches (`search_items`), and previews impact (`impact_analysis`).
      - Step 3: Agent proposes a normative statement edit to `PV-7K2M9P4X` (`propose_item_edit`) inside isolated worktree `agent-demo`. Verify `main` is untouched and worktree diff is valid.

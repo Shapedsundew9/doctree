@@ -1,0 +1,32 @@
+[package]
+name = "doctree-mcp"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+description = "Model Context Protocol (MCP) server for doctree."
+
+[[bin]]
+name = "doctree-mcp"
+path = "src/main.rs"
+
+[dependencies]
+clap.workspace = true
+doctree-core = { path = "../doctree-core" }
+doctree-git = { path = "../doctree-git" }
+doctree-render = { path = "../doctree-render" }
+doctree-store = { path = "../doctree-store" }
+doctree-store-sqlite = { path = "../doctree-store-sqlite" }
+rmcp.workspace = true
+schemars.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+tokio.workspace = true
+tracing.workspace = true
+tracing-subscriber.workspace = true
+
+[dev-dependencies]
+tempfile.workspace = true
+
+[lints]
+workspace = true

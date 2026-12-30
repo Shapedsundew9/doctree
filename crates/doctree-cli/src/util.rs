@@ -3,7 +3,10 @@
 use std::fmt;
 use std::path::{Component, Path, PathBuf};
 
-use doctree_core::{CONFIG_FILE_NAME, LoadedWorkspace, discover_root, load_workspace_with_config};
+use doctree_core::{
+    CONFIG_FILE_NAME, LoadedWorkspace, WorkspaceConfig, discover_root, load_workspace_with_config,
+};
+use doctree_store_sqlite::{SqliteBackend, open_or_sync};
 
 /// Global CLI context resolved from top-level flags.
 #[derive(Debug, Clone)]
@@ -69,6 +72,18 @@ impl From<doctree_render::RenderError> for CliError {
     }
 }
 
+impl From<doctree_git::GitError> for CliError {
+    fn from(err: doctree_git::GitError) -> Self {
+        Self::usage(err.to_string())
+    }
+}
+
+impl From<doctree_store::StoreError> for CliError {
+    fn from(err: doctree_store::StoreError) -> Self {
+        Self::usage(err.to_string())
+    }
+}
+
 impl From<serde_json::Error> for CliError {
     fn from(err: serde_json::Error) -> Self {
         Self::usage(err.to_string())
@@ -98,6 +113,31 @@ pub fn discover_workspace_root(global: &GlobalOpts) -> Result<PathBuf, CliError>
         .map_err(|err| CliError::usage(format!("failed to read current directory: {err}")))?;
     let discovered = discover_root(global.config.as_deref(), global.root.as_deref(), &cwd)?;
     Ok(discovered.root)
+}
+
+/// Discovers the workspace root and resolves `<root>/<config.database.sqlite_path>`.
+///
+/// # Errors
+///
+/// Returns [`CliError`] if `doctree.toml` cannot be discovered or parsed.
+pub fn discover_db_context(global: &GlobalOpts) -> Result<(PathBuf, PathBuf), CliError> {
+    let cwd = std::env::current_dir()
+        .map_err(|err| CliError::usage(format!("failed to read current directory: {err}")))?;
+    let discovered = discover_root(global.config.as_deref(), global.root.as_deref(), &cwd)?;
+    let config = WorkspaceConfig::load(&discovered.config_path)?;
+    let db_path = discovered.root.join(&config.database.sqlite_path);
+    Ok((discovered.root, db_path))
+}
+
+/// Discovers the workspace, opens/syncs its SQLite read model, and returns the backend.
+///
+/// # Errors
+///
+/// Returns [`CliError`] if the workspace cannot be discovered or synced.
+pub fn open_backend(global: &GlobalOpts) -> Result<SqliteBackend, CliError> {
+    let (root, db_path) = discover_db_context(global)?;
+    let (backend, _summary) = open_or_sync(&root, &db_path)?;
+    Ok(backend)
 }
 
 /// Formats a path with POSIX `/` separators for deterministic display and JSON output.
